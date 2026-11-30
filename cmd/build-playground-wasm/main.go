@@ -41,7 +41,7 @@ func main() {
 	}
 	command := exec.Command(
 		"go", "build",
-		"-tags", "grammar_blobs_external",
+		"-tags", "grammar_blobs_external,gts_no_parsercorephase0",
 		"-trimpath",
 		"-ldflags=-s -w",
 		"-o", output,
