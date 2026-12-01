@@ -42,14 +42,14 @@ This produces most of the 206 embedded grammars today (see [Contributing](/docs/
 the exact command).
 
 `grammargen` (the `grammargen` package, driven by `cmd/grammargen`) is gotreesitter's own grammar
-compiler: a pure-Go LALR/LR(1) table builder with a targeted state-splitting pass
-(`grammargen/lr_split.go`) and its own lexer-DFA construction (`grammargen/dfa.go`). It never
-shells out to the tree-sitter CLI. It accepts a resolved `grammar.json`
-(`grammargen.ImportGrammarJSON`), a hand-authored Go DSL grammar, or a compact `.grammar` file, and
-it emits a `*gotreesitter.Language`, a blob, generated Go DSL source, or even a
-tree-sitter-compatible `parser.c` (`grammargen/encode.go`). It is also creeping into the embedded
-set itself: Go's own blob is grammargen-compiled now, closing a dead-end parse state that the
-original tree-sitter-go grammar carried.
+compiler, including `internal/tablebuild` (a pure-Go tree-sitter table
+generator) alongside its legacy LALR/LR(1) builder (`grammargen/lr_split.go`) and lexer-DFA
+construction (`grammargen/dfa.go`). It never shells out to the tree-sitter CLI. It accepts a
+resolved `grammar.json` (`grammargen.ImportGrammarJSON`), a hand-authored Go DSL grammar, or a
+compact `.grammar` file, and it emits a `*gotreesitter.Language`, a blob, generated Go DSL source,
+or a tree-sitter-compatible `parser.c` (`grammargen/encode.go`). In v0.59.0, 24 of the 206
+embedded grammars are `GrammarMaintenanceOwn` — built reproducibly from in-repo canonical sources
+(Go, Swift, YAML, Regex, plus 20 upstream-blocked grammars moved to Go DSL custody).
 
 Both pipelines converge on the same `Language` shape and the same blob format, so the runtime does
 not care which one produced a given grammar. That convergence is also the no-fork extension path:
@@ -57,13 +57,17 @@ not care which one produced a given grammar. That convergence is also the no-for
 `grammars.RegisterExtension` lets a consumer add or override a language from their own module
 without forking gotreesitter — see [Authoring Languages](/docs/authoring-languages).
 
-## Default route in v0.58.0
+## Default route in v0.59.0
 
-A grammar whose blob is in the certificate list parses through the certified core
-by default; 34 grammars do in v0.58.0. Every other grammar uses production GLR
-parsing, and compact parsing stays opt-in through GTS_ADMISSION_CANDIDATE=1. The
-v0.58.0 [admission switch](https://github.com/odvcencio/gotreesitter/blob/v0.58.0/admission_switch.go)
-and [certificate list](https://github.com/odvcencio/gotreesitter/blob/v0.58.0/testdata/ccore_certificates.json)
+All **206 of 206** built-in grammars parse through the certified C-faithful core (`internal/ccore`)
+by default in v0.59.0. Public `Query`, `QueryCursor`, and `Highlighter` calls also execute through
+`internal/query` (standard tree-sitter query semantics). The frozen compact scheduler
+(`internal/parsercorephase0`) was retired and removed in [#1858](https://github.com/odvcencio/gotreesitter/pull/1858).
+The legacy GLR engine now serves only explicit opt-outs (`SetAdmissionCandidateRoute(false)`) and
+uncertified options (for example, included ranges on the 65 grammars without `Ranges`,
+`ParseForestExperimental`, or an ordinary caller-supplied `TokenSource`). The v0.59.0
+[admission switch](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/admission_switch.go)
+and [certificate list](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/testdata/ccore_certificates.json)
 show the released defaults.
 
 ## Certified parsing
@@ -102,9 +106,9 @@ loop:
 
 1. **Tokens.** A `TokenSource` (one method, `Next() Token`) feeds the loop. Most grammars use the
    generic DFA walker (`dfaTokenSource`, `parser_dfa_token_source.go`), which executes the lex
-   DFA table baked into the `Language` ahead of time. Four default registry entries use hand-written Go token sources
-   (`authzed`, `c`, `cpp`, `java`), such as `grammars.AuthzedTokenSource`. Context-sensitive tokens, such as indentation or
-   heredocs, can use an `ExternalScanner` (119 implementations) (`Create`/`Destroy`/`Serialize`/
+   DFA table baked into the `Language` ahead of time. Four registry entries also register hand-written Go token sources
+   (`authzed`, `c`, `cpp`, `java`), such as `grammars.AuthzedTokenSource` (on v0.59.0 `ccore`, their registry helpers use the `table-v1` scan provider by default). Context-sensitive tokens, such as indentation or
+   heredocs, can use an `ExternalScanner` (118 bound implementations) (`Create`/`Destroy`/`Serialize`/
    `Deserialize`/`Scan`) for individual context-sensitive tokens inside an otherwise DFA-driven
    grammar.
 2. **GLR dispatch.** Each token drives a lookup in `Language.ParseActions`. One action, one stack

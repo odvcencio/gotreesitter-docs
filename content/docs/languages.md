@@ -148,7 +148,7 @@ Import `github.com/odvcencio/gotreesitter/grammars/runtime` as `grammarruntime`
 and call `grammarruntime.DecodeAndCertifyLanguageBlob(name, data)`.
 It uses the built-in loader's repair and certification path, then attaches the registered
 scanner and external lex states. This does not certify arbitrary grammar data as C-equivalent.
-See [the implementation](https://github.com/odvcencio/gotreesitter/blob/v0.58.0/grammars/runtime/embedded_loader.go).
+See [the implementation](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/grammars/runtime/embedded_loader.go).
 
 ## Why `Type`, `SExpr`, and field lookups take a `*Language`
 
@@ -191,10 +191,12 @@ recovery-election count. Certification is specific to the grammar and tested inp
 
 ## The full catalog
 
-The [v0.58.0 language guide](https://github.com/odvcencio/gotreesitter/blob/v0.58.0/docs/languages.md)
-reports 206 registry grammars and 119 external scanners. The default registry has four
-hand-written token-source factories: `authzed`, `c`, `cpp`, and `java`. Build tags can change
-the registry. Inspect `AllLanguages` for your build.
+The [v0.59.0 language guide](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/docs/languages.md)
+reports 206 registry grammars (all 206 certified on `ccore`: 24 repository-owned via
+`grammargen` / `internal/tablebuild` and 182 mirrored via `ts2go`) and 118 bound external
+scanners. Four languages also register legacy token-source factories (`authzed`, `c`, `cpp`,
+and `java`); on v0.59.0 their registry helpers route through `ccore` using the `table-v1`
+scan provider by default. Build tags can change the registry. Inspect `AllLanguages` for your build.
 
 The default catalog is listed below.
 

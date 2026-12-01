@@ -173,6 +173,7 @@ grep -Fq 'GTS_ADMISSION_CANDIDATE=1' "$page_body" || fail "compact opt-in route 
 grep -Fq 'Certified core comparisons' "$page_body" || fail "certified benchmark scope missing from /docs/performance"
 curl --silent --show-error --fail --output "$page_body" "$base/docs/parser-engines"
 grep -Fq 'SetAdmissionCandidateRoute(false)' "$page_body" || fail "parser comparison instructions missing from /docs/parser-engines"
+grep -Fq '206 of 206' "$page_body" || fail "206-of-206 certification status missing from /docs/parser-engines"
 curl --silent --show-error --fail --output "$page_body" "$base/changelog"
 grep -q 'History you can interrogate' "$page_body" || fail "changelog hero missing from /changelog"
 grep -Fq "$gts_version" "$page_body" || fail "$gts_version missing from /changelog"

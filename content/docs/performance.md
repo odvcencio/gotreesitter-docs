@@ -7,9 +7,10 @@ order: 2
 
 ## Certified core comparisons
 
-These runs measure the ordinary API with the certified defaults that v0.58.0
-ships, at the commits named in each linked run. See [engine selection](/docs/parser-engines) for the
-certified grammar list, supported configurations, and upgrade steps.
+These runs measure the ordinary API with the certified defaults that v0.59.0
+ships across all 206 built-in grammars, at the commits named in each linked run.
+See [engine selection](/docs/parser-engines) for the full 206-grammar certificate
+breakdown, supported modes, and upgrade steps.
 
 The ratio is gotreesitter time divided by pinned C time. A value below 1 means
 gotreesitter took less time. These paired runs use 20 explicitly shuffled seeds
@@ -28,6 +29,31 @@ and compare the same input and operation. Fresh fixtures are about 2 KiB.
 [Kotlin runs](https://github.com/odvcencio/gotreesitter/releases/download/evidence/kotlin-direct-go-c-7576cb43.tar.gz),
 [CSS runs](https://github.com/odvcencio/gotreesitter/releases/download/evidence/cognociente-css-go-c-timing-cb594f399.tar.gz),
 [TOML runs](https://github.com/odvcencio/gotreesitter/releases/download/evidence/cognociente-toml-go-c-timing-cb594f399.tar.gz).
+
+### v0.59.0 core, query, and Swift throughput passes
+
+Across v0.59.0, four `internal/ccore` optimization passes, public `internal/query`
+routing, and Swift 0.7.4 certification delivered measured improvements on
+randomized 20-seed `benchstat` and corpus runs:
+
+- **Core parse & edit passes**: Go full-parse latency dropped by **16.13%**
+  ([#1860](https://github.com/odvcencio/gotreesitter/pull/1860)), **13.79%**
+  ([#1906](https://github.com/odvcencio/gotreesitter/pull/1906)), and **29.23%**
+  ([#1907](https://github.com/odvcencio/gotreesitter/pull/1907)); single-byte
+  incremental edit latency dropped by **27.27%**
+  ([#1906](https://github.com/odvcencio/gotreesitter/pull/1906)) and **7.18%**
+  ([#1907](https://github.com/odvcencio/gotreesitter/pull/1907)).
+- **Public queries and highlighting (`internal/query`)**: Routing `Query`,
+  `QueryCursor`, and `Highlighter` through `internal/query` cut query latency by
+  **4.04×** geomean and `Highlight` allocations by **6,145×** (`92,172` → `15`,
+  [#1863](https://github.com/odvcencio/gotreesitter/pull/1863),
+  [benchmark archive](https://github.com/odvcencio/gotreesitter/releases/download/evidence/query-public-routing-bench-e1e99b870.tar.gz)).
+- **Swift 0.7.4 on `ccore`**: Parsing the 27 KB `SplitArgumentTests.swift`
+  dropped from **4.95 s** (`HasError=true`) on v0.58.0 to **3.7 ms**
+  (`HasError=false`), and an ~824-file Swift repository dropped from **6m 00s**
+  to **1.09 s** ([#1859](https://github.com/odvcencio/gotreesitter/pull/1859),
+  [#1877](https://github.com/odvcencio/gotreesitter/pull/1877),
+  [#1915](https://github.com/odvcencio/gotreesitter/issues/1915)).
 
 A replay of reported end-of-file edits for Diff and Make also checked visible
 trees and parent links. All cases in that replay matched C's visible output.
