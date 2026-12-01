@@ -9,9 +9,12 @@ After an edit, incremental parsing can reuse unchanged parts of the previous tre
 the edit on the old tree, then give that tree and the new source to the parser. The parser reuses
 subtrees where its safety checks allow and reparses the rest.
 
-The certified route uses a fresh parse when it cannot validate reuse, including
-some edits to malformed inputs. Current defaults and fallback conditions are in
-[Parser Engines and Upgrade Guide](/docs/parser-engines).
+In v0.59.0, all **206 of 206** built-in grammars support clean incremental reuse
+on the certified core (`Incr`), and **163 of 206** also support incremental
+reuse on edits involving syntax errors (`ErrReuse`; the remaining 43 reparse
+fresh on error-tree edits). Certified core trees share no `*Node` with their old
+tree and carry no recorded edits on the new tree. Current defaults and fallback
+conditions are in [Parser Engines and Upgrade Guide](/docs/parser-engines).
 
 This page assumes you have a tree from `Parser.Parse`.
 See [Syntax Trees and Nodes](/docs/syntax-trees-and-nodes) for tree ownership.

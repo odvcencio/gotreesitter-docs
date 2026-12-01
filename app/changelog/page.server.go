@@ -496,6 +496,9 @@ func releaseImpactClass(release releasecatalog.Release) string {
 
 func releaseNarrative(release releasecatalog.Release) (string, string) {
 	switch displayVersion(release) {
+	case "v0.59.0":
+		return "Parse all 206 built-in grammars through the certified core.",
+			"This release completes core certification across all 206 built-in grammars (50/50 top-50, 100/100 top-100, 30/30 Tier 1), with 206/206 incremental reuse, 118/118 bound Go external scanners, 141/206 included-range parsing, 163/206 error-tree incremental reuse, and 11/206 native ambiguity forests. It retires the frozen compact scheduler, routes public queries and highlighters through internal/query (4.04x geomean speedup), ships Swift 0.7.4 and internal/tablebuild Go DSL custody for 24 owned grammars, and ratchets recovery parity at 79/79 against the C reference runtime. Review the upgrade notes for newly matching C error trees, Go/Swift grammar updates, parse-stop behavior, and planned v1 API removals; one parser can still opt out with SetAdmissionCandidateRoute(false)."
 	case "v0.58.0":
 		return "Parse 34 grammars through the certified core.",
 			"This release serves 34 grammars, among them C, TypeScript, JSON, Python, Rust and Kotlin, through ccore, the C-faithful parser core, by default. Each passed a graduation gate against pinned C for trees and subtree reuse, and against the existing engine for time and memory. Trees for those grammars can differ from v0.57.0 where it differed from C; review the upgrade notes. Other grammars keep production GLR parsing, and one parser can opt out with SetAdmissionCandidateRoute(false). It also adds context-aware and strict LangEntry parsing and fixes a Norg scanner stop. The linked notes give the per-grammar evidence."

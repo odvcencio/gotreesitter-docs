@@ -33,10 +33,10 @@ func TestHomepageFactsMatchPinnedRelease(t *testing.T) {
 		t.Fatal("latest released version has no catalog date")
 	}
 	wants := []string{"Released " + date}
-	counts := regexp.MustCompile(`(\d+) languages, with (\d+) Go external scanners and (\d+) default token sources`)
+	counts := regexp.MustCompile(`(\d+) languages, with (\d+) Go external scanners and (\d+) registered token sources`)
 	for _, feature := range landingFeatures {
 		if match := counts.FindStringSubmatch(fmt.Sprint(feature["body"])); len(match) == 4 {
-			wants = append(wants, match[1]+" grammars", match[2]+" Go external scanners", match[3]+" default token sources")
+			wants = append(wants, match[1]+" grammars", match[2]+" Go external scanners", match[3]+" registered token sources")
 		}
 	}
 	if len(wants) != 4 {

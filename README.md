@@ -10,9 +10,9 @@ application-authored JavaScript.
 
 Live site: [gotreesitter.m31labs.dev](https://gotreesitter.m31labs.dev/)
 
-The site documents gotreesitter **v0.58.0**, released on 2026-11-20.
+The site documents gotreesitter **v0.59.0**, released on 2026-12-01.
 The site links its displayed parser version to the pinned module build.
-The release catalog includes v0.56.0, v0.57.0 and v0.58.0, their upgrade notes and their measurement limits. The
+The release catalog includes v0.56.0, v0.57.0, v0.58.0 and v0.59.0, their upgrade notes and their measurement limits. The
 server-rendered [/changelog](https://gotreesitter.m31labs.dev/changelog) route
 turns the source changelog into a searchable release archive with tag, code,
 pull request, issue, commit, and exact source-line evidence.
@@ -111,6 +111,6 @@ This documentation site is available under the [MIT License](LICENSE).
 ## Performance claims
 
 User-visible performance numbers must link the upstream receipt for their source, date, and host.
-The [current BENCH.md on main](https://github.com/odvcencio/gotreesitter/blob/main/BENCH.md)
+The [current docs/benchmarks.md on main](https://github.com/odvcencio/gotreesitter/blob/main/docs/benchmarks.md)
 records the quiet-host control and sealed v9 receipt. The withdrawn 1.54 ms no-tree diagnostic
 must never be presented as materialized full-parse performance.

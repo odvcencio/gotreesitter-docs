@@ -103,17 +103,20 @@ for a downstream consumer — see [Authoring Languages](/docs/authoring-language
 path there is `grammargen.ImportGrammarJSON` → `grammargen.GenerateLanguageAndBlob` →
 `grammars.Register`/`RegisterExtension`.
 
-## Gates in v0.58.0
+## Gates in v0.59.0
 
-The [v0.58.0 CI workflow](https://github.com/odvcencio/gotreesitter/blob/v0.58.0/.github/workflows/ci.yml)
-selects compile, test, grammar, parity, and performance jobs according to its event and path
-rules. It also schedules a nightly exhaustive C-oracle parity run. Check the workflow for the
-current job graph rather than assuming every PR runs the same suites.
+The [v0.59.0 CI workflow](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/.github/workflows/ci.yml)
+splits checks into a light PR tier and a heavy nightly/release tier
+(`ci [tier: heavy]`), selecting compile, test, grammar dashboard
+(`cmd/grammardashboard -check`), counter ledger (`perfcounterledger -stale`),
+parity, recovery board (79/79 ratchet), and performance jobs according to its
+event and path rules. Check the workflow for the current job graph rather than
+assuming every PR runs the same suites.
 
-Use the [v0.58.0 contributing guide](https://github.com/odvcencio/gotreesitter/blob/v0.58.0/CONTRIBUTING.md)
+Use the [v0.59.0 contributing guide](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/CONTRIBUTING.md)
 for focused commands and safe local runners. It recommends one grammar per isolated container
 for broad parity work. The [v1 design](https://github.com/odvcencio/gotreesitter/blob/main/docs/v1-design.md)
-defines the planned engine graduation and v1 release gates.
+defines the engine graduation and v1 release gates.
 
 `AGENTS.md` at the repo root has the fuller day-to-day workflow these gates assume — Docker
 isolation, one language at a time, correctness before performance.

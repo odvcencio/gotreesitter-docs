@@ -15,28 +15,30 @@ The parser, lexer, incremental engine, arena allocator, query engine, and tree c
 The recovery algorithm follows tree-sitter C's decision steps and cost constants. Differential
 tests compare Go trees with a pinned C runtime.
 
-The runtime reads tree-sitter parse tables. ts2go extracts tables from upstream parser.c files,
-and grammars ships 206 generated grammar blobs. Those grammar blobs come from their upstream
-grammar repositories. The v0.58.0
-[README](https://github.com/odvcencio/gotreesitter/blob/v0.58.0/README.md) describes the current
+The runtime reads tree-sitter parse tables. `ts2go` extracts tables from upstream `parser.c` files,
+`grammargen` (`internal/tablebuild`) compiles 24 repository-owned grammars from canonical in-repo
+Go DSL / grammar definitions, and `grammars` ships 206 generated grammar blobs. The v0.59.0
+[README](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/README.md) describes the current
 runtime and registry.
 
 ## What you can build
 
-- **Parse with built-in grammars.** The v0.58.0 registry contains 206 grammars. Its
-  [language guide](https://github.com/odvcencio/gotreesitter/blob/v0.58.0/docs/languages.md)
+- **Parse with built-in grammars.** The v0.59.0 registry contains 206 grammars, all certified on
+  `ccore` with 118 bound Go external scanners. Its
+  [language guide](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/docs/languages.md)
   describes scanner coverage and the limits of smoke tests.
 - **Check trees against C.** The project has structural, query, highlighting, recovery, and
   real-corpus comparisons. Each board has its own tested inputs and date.
-- **Reuse unchanged syntax after edits.** The dated v0.55.1 quiet-host control measured full parsing,
-  a one-byte edit, and no-edit reuse on a generated Go file with 500 functions. That file never
-  forks, so the result is a control, not typical source code.
-- **Use queries and editor features.** The runtime includes query execution, syntax highlighting,
-  code navigation, injections, and UTF-16 positions.
+- **Reuse unchanged syntax after edits.** All 206 grammars pass incremental subtree reuse parity
+  against the C reference runtime (163/206 also support incremental reuse through syntax errors). The dated
+  v0.55.1 quiet-host control below measured full parsing, a one-byte edit, and no-edit reuse on a
+  generated Go file with 500 functions; treat that file as a historical control, not typical code.
+- **Use queries and editor features.** The runtime includes `internal/query` query execution,
+  syntax highlighting, code navigation, injections, and UTF-16 positions.
 
-In v0.58.0, 34 grammars parse by default through the certified core, among them C,
-TypeScript, JSON, Python, Rust, Kotlin, CSS and TOML. The other grammars keep production GLR
-parsing. See [Parser Engines and Upgrade Guide](/docs/parser-engines).
+In v0.59.0, all **206 of 206** built-in grammars parse by default through the certified core
+(`ccore`), matching the C reference runtime (up from 34 in v0.58.0). See
+[Parser Engines and Upgrade Guide](/docs/parser-engines).
 
 ## Measured control input
 
@@ -61,10 +63,13 @@ typical code.
 
 ## Parity has a measured scope
 
-The recovery board published on 2026-09-19 records agreement on 39 of 79 cases. Other parity
-areas have separate boards and results. A clean result on one fixture does not establish a match
-for every input. See [Recovery and Correctness](/docs/recovery-and-correctness) for the board
-dates, methods, and known gaps.
+In v0.59.0, the recovery parity board ratchets node-for-node agreement at **79 of 79** cases (and
+79 of 79 `HasError` agreement) on `ccore` against the C reference runtime in CI
+(`TestParityRecoveryBoard`, up from the historical 2026-09-19 legacy board result of 39 of 79
+against C 0.25.1). Other parity areas have separate boards and results. A clean result on one
+fixture does not establish a match for every input. See
+[Recovery and Correctness](/docs/recovery-and-correctness) for the board dates, methods, and known
+gaps.
 
 The CGo parity harness uses C as a test oracle; it is not linked into the runtime. See
 [Contributing](/docs/contributing) for the separate harness and its requirements.

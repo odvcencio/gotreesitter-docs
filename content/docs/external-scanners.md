@@ -343,7 +343,14 @@ remapper: `gotreesitter.AdaptExternalScannerByExternalOrder(sourceLang, targetLa
 
 ### Markdown scanner certification matrix
 
-[PR #455](https://github.com/odvcencio/gotreesitter/pull/455) certifies only
+In v0.59.0, all **118** built-in external scanners — including both `markdown`
+([#1783](https://github.com/odvcencio/gotreesitter/pull/1783)) and `markdown_inline`
+([#1886](https://github.com/odvcencio/gotreesitter/pull/1886)) — are registered,
+verified by 200,000-call `scandiff` against pinned C, and certified for incremental
+reuse on `internal/ccore` by default.
+
+On the historical legacy-engine route (documented below from v0.55.1),
+[PR #455](https://github.com/odvcencio/gotreesitter/pull/455) certified only
 the block-level `markdown` scanner. Its
 [merge commit `91a5dccc`](https://github.com/odvcencio/gotreesitter/commit/91a5dccc01904dd18d75d7ea84b3a01a67b356c2)
 records the proof.

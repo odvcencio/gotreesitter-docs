@@ -5,14 +5,19 @@ nav_group: Internals
 order: 1
 ---
 
-The certified core in v0.58.0 has per-grammar tests against pinned C
-tree-sitter 0.27.1. Tests cover fresh and edited visible trees, recovery, and
-subtree reuse. [Engine selection](/docs/parser-engines) lists certified
-grammars and the qualification scope.
+The certified core in v0.59.0 covers all **206 of 206** built-in grammars with
+per-grammar graduation tests against the C reference runtime. Tests cover
+fresh and edited visible trees, recovery, subtree reuse, and 200,000-call
+scanner differential checks for all 118 external scanners. On the recovery
+parity board (`TestParityRecoveryBoard`, [#1857](https://github.com/odvcencio/gotreesitter/pull/1857)),
+`ccore` agrees node for node on **79 of 79** cases (and **79 of 79** `HasError`
+agreement, ratcheted in CI; the legacy production route agrees on 47 of 79), and
+`knownCOracleDifferences` dropped from 20 to 9. [Engine selection](/docs/parser-engines)
+lists the certified modes and qualification scope.
 
-The following recovery-board results are historical. They cover 39 of 79
-cases in the 2026-09-19 run against C tree-sitter v0.25.1. Each result applies
-to the specified inputs and parser revision.
+The older recovery-board figures below (39 of 79 cases in the 2026-09-19 run
+against C tree-sitter v0.25.1) are historical legacy-engine records. Each result
+applies to the specified inputs and parser revision.
 
 ## What error recovery is
 
