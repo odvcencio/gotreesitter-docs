@@ -1,8 +1,8 @@
 ---
 title: Playground
-description: A live, in-browser syntax-tree explorer running gotreesitter's production parser via a GoSX-managed WebAssembly engine.
+description: A live, in-browser syntax-tree explorer running gotreesitter's pure-Go parser via a GoSX-managed WebAssembly engine.
 nav_group: Project
-order: 1
+order: 3
 ---
 
 [The playground](/playground) is a live, in-browser syntax-tree explorer: pick any of the 206
@@ -35,5 +35,8 @@ index, and selected grammar blobs. Source and query text never enter a request. 
 browser gate types a private marker, verifies it parses locally, switches to a second language to
 prove lazy blob loading, and rejects any non-GET request or URL containing the marker.
 
-[Open the playground](/playground), or read [Architecture](/docs/architecture) for what that
-engine is actually doing under your keystrokes.
+[Open the playground](/playground), read [Architecture](/docs/architecture) for what the
+`internal/ccore` engine is doing under your keystrokes, or see
+[CLI, Serve Protocol & Distribution](/docs/distribution#browser-webassembly-and-wasi) for the
+prebuilt `@m31labs/gotreesitter-wasm` npm package, TinyGo `-scheduler=none` (819 KiB) builds,
+and `wasip1/wasm` WASI bundles.

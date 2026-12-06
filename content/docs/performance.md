@@ -7,10 +7,10 @@ order: 2
 
 ## Certified core comparisons
 
-These runs measure the ordinary API with the certified defaults that v0.59.0
-ships across all 206 built-in grammars, at the commits named in each linked run.
-See [engine selection](/docs/parser-engines) for the full 206-grammar certificate
-breakdown, supported modes, and upgrade steps.
+These runs measure the ordinary API on `internal/ccore` — the universal engine in `v1.0.0-rc.1`–`rc.3`
+(and default across all 206 built-in grammars since `v0.59.0`) — at the commits named in each
+linked receipt. See [Parser Engines and Universal ccore](/docs/parser-engines) for the full
+206-grammar capability breakdown and fail-closed fallback rules.
 
 The ratio is gotreesitter time divided by pinned C time. A value below 1 means
 gotreesitter took less time. These paired runs use 20 explicitly shuffled seeds
@@ -29,6 +29,34 @@ and compare the same input and operation. Fresh fixtures are about 2 KiB.
 [Kotlin runs](https://github.com/odvcencio/gotreesitter/releases/download/evidence/kotlin-direct-go-c-7576cb43.tar.gz),
 [CSS runs](https://github.com/odvcencio/gotreesitter/releases/download/evidence/cognociente-css-go-c-timing-cb594f399.tar.gz),
 [TOML runs](https://github.com/odvcencio/gotreesitter/releases/download/evidence/cognociente-toml-go-c-timing-cb594f399.tar.gz).
+
+### v1.0.0-rc.1 – rc.3 consumer, binary-size, and query wins
+
+Building on `v0.59.0`'s core and query passes, the `v1.0.0-rc.1`–`rc.3` wave delivered measured
+improvements in tree-consumer latency, binary footprint, WASM size, and batch query throughput:
+
+- **Zero-`*Node`-header consumer fast paths (`ccore.NodeReader`)**: Walking `internal/ccore`
+  trees directly without interning public `*Node` headers cut geomean latency across `facts`,
+  `understanding`, `imports`, `tagger`, and `outliner` by **45%**, and cut `FactProgramGo` by
+  **78%** ([#1936](https://github.com/odvcencio/gotreesitter/pull/1936)).
+- **Standalone binary footprint (`Register<Name>Support()`)**: Moving runtime support for all
+  196 scanner/table-bearing grammars out of eager `init()` hooks into `sync.Once`-guarded
+  per-grammar helpers cut a standalone `grammars/go` binary from **8.71 MiB** to **4.46 MiB**
+  (**-48.8%**) with **+0 bytes** of overhead from unused `HighlightQuery()` / `TagsQuery()`
+  exports ([#1939](https://github.com/odvcencio/gotreesitter/pull/1939),
+  [#1947](https://github.com/odvcencio/gotreesitter/pull/1947),
+  [#1956](https://github.com/odvcencio/gotreesitter/pull/1956)).
+- **TinyGo WASM & zero W5 exemptions**: Avoiding goroutines and timers under TinyGo
+  `-scheduler=none` restored an **819 KiB** uncompressed WASM build
+  ([#1919](https://github.com/odvcencio/gotreesitter/pull/1919)), while all **6** remaining W5
+  `typescript/1MB` editor-latency work exemptions were retired
+  ([#1940](https://github.com/odvcencio/gotreesitter/pull/1940)).
+- **First-query setup, batching, and Racket allocation budget (`v1.0.0-rc.3`)**: First-query
+  setup batches grammar hashing and reuses storage for equivalent parser states; `gotreesitter
+  query -batch` and `gotreesitter serve` amortize parser and query setup across documents; and
+  the Racket external scanner compares here-string terminators without allocating whole lines
+  ([#1949](https://github.com/odvcencio/gotreesitter/pull/1949),
+  [#1953](https://github.com/odvcencio/gotreesitter/pull/1953)).
 
 ### v0.59.0 core, query, and Swift throughput passes
 

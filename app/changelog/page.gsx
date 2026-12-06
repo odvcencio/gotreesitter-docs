@@ -47,15 +47,15 @@ func Page() Node {
 		</div>
 
 		<section class="change-thread" aria-labelledby="campaign-thread-title">
-			<div class="change-thread-head">
-				<div>
-					<span class="change-kicker">release thread</span>
-					<h2 id="campaign-thread-title">From recovery repair to parser ownership.</h2>
+				<div class="change-thread-head">
+					<div>
+						<span class="change-kicker">release thread</span>
+						<h2 id="campaign-thread-title">From recovery repair to universal v1.0.</h2>
+					</div>
+					<p>
+						Follow the milestone arc from C-faithful recovery and 206-grammar certification to the v1.0 release candidates. Every entry links to its pinned source snapshot.
+					</p>
 				</div>
-				<p>
-					The v0.54.0 tag records the release scope. The source snapshot preserves each release and its evidence.
-				</p>
-			</div>
 			<ol class="change-thread-list">
 				<Each as="step" of={data.campaignTrail}>
 					<li>

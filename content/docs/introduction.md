@@ -1,44 +1,54 @@
 ---
 title: Introduction
-description: gotreesitter is a pure-Go tree-sitter runtime with 206 built-in grammars and a documented, finite parity scope.
+description: gotreesitter is a pure-Go tree-sitter runtime with universal internal/ccore, 206 built-in grammars, standalone single-language packages, and polyglot distribution.
 nav_group: Introduction
 order: 1
 ---
 
-gotreesitter is a Go runtime for [tree-sitter](https://tree-sitter.github.io/). It reads
-tree-sitter grammar tables and parses source into syntax trees, with incremental parsing, queries,
-and language injection. The runtime is implemented in Go and has no CGo dependency.
+gotreesitter is a pure-Go runtime for [tree-sitter](https://tree-sitter.github.io/). It reads
+tree-sitter grammar tables and parses source into syntax trees, with incremental parsing,
+queries, syntax highlighting, code navigation, language injection, and a persistent CLI worker
+for non-Go runtimes — all with zero CGo and zero third-party runtime dependencies.
 
 ## What it is
 
-The parser, lexer, incremental engine, arena allocator, query engine, and tree cursor are Go code.
-The recovery algorithm follows tree-sitter C's decision steps and cost constants. Differential
-tests compare Go trees with a pinned C runtime.
+The parser, lexer, incremental engine, arena allocator, query engine, tree cursor, and all 118
+bundled external scanners are Go code. In `v1.0.0-rc.1`–`rc.3`, the legacy Go parser engine has
+been deleted (-268k LOC): all **206 of 206** built-in grammars, custom `LoadLanguage` and
+`grammargen` grammars, unregistered external scanners, and caller `TokenSource` streams parse
+universally through `internal/ccore`, a C-faithful pure-Go port of tree-sitter's runtime behind
+a 16-file generated root facade.
 
-The runtime reads tree-sitter parse tables. `ts2go` extracts tables from upstream `parser.c` files,
-`grammargen` (`internal/tablebuild`) compiles 24 repository-owned grammars from canonical in-repo
-Go DSL / grammar definitions, and `grammars` ships 206 generated grammar blobs. The v0.59.0
-[README](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/README.md) describes the current
-runtime and registry.
+The runtime reads tree-sitter parse tables. `ts2go` extracts tables from upstream `parser.c`
+files, `grammargen` (`internal/tablebuild`) compiles 27 repository-owned grammars from canonical
+in-repo definitions (including Go, Swift, YAML, Regex, JavaScript, TypeScript, and TSX), and
+`grammars` ships 206 generated Grammar Format v1 blobs. The current
+[README](https://github.com/odvcencio/gotreesitter/blob/main/README.md) describes the runtime,
+registry, and release status (`v0.59.0` stable, `v1.0.0-rc.3` prerelease).
 
 ## What you can build
 
-- **Parse with built-in grammars.** The v0.59.0 registry contains 206 grammars, all certified on
-  `ccore` with 118 bound Go external scanners. Its
-  [language guide](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/docs/languages.md)
-  describes scanner coverage and the limits of smoke tests.
-- **Check trees against C.** The project has structural, query, highlighting, recovery, and
-  real-corpus comparisons. Each board has its own tested inputs and date.
-- **Reuse unchanged syntax after edits.** All 206 grammars pass incremental subtree reuse parity
-  against the C reference runtime (163/206 also support incremental reuse through syntax errors). The dated
-  v0.55.1 quiet-host control below measured full parsing, a one-byte edit, and no-edit reuse on a
-  generated Go file with 500 functions; treat that file as a historical control, not typical code.
-- **Use queries and editor features.** The runtime includes `internal/query` query execution,
-  syntax highlighting, code navigation, injections, and UTF-16 positions.
+- **Parse with standalone or catalog grammars.** Import a single language via
+  `github.com/odvcencio/gotreesitter/grammars/<name>` — exporting `Language()`,
+  `HighlightQuery()` (v1.0.0-rc.2), and `TagsQuery()` (v1.0.0-rc.3) with lazy support
+  registration (**4.46 MiB** standalone Go binary, **-48.8%**) — or import the full 206-language
+  `grammars` registry with filename, alias, and shebang detection.
+- **Reuse unchanged syntax after edits.** All **206 of 206** built-in grammars are certified on
+  `internal/ccore` for fresh parsing, error recovery, clean incremental reuse, and included
+  ranges (`Fresh`, `Recover`, `Incr`, `Ranges`), with **118/118** bound external scanners and
+  **163/206** error-tree incremental reuse (`ErrReuse`).
+- **Query, highlight, tag, and extract facts at native speed.** Unified `internal/query`
+  (**4.04×** geomean speedup) and zero-`*Node`-header `ccore.NodeReader` fast paths across
+  `FactProgram`, code understanding, imports, `Tagger.TagTree`, and `Outliner.OutlineTree`
+  (**-45%** geomean latency, **-78%** `FactProgramGo`).
+- **Run outside Go with zero C toolchain.** `gotreesitter serve` (NDJSON stdio protocol v1),
+  batch queries, recursive structural `grep`, and packaged SDKs for Node/TypeScript, Python
+  wheels, Rust, browser WebAssembly (`@m31labs/gotreesitter-wasm` and 819 KiB TinyGo builds),
+  and WASI (`wasip1/wasm`). See [CLI, Serve Protocol & Distribution](/docs/distribution).
 
-In v0.59.0, all **206 of 206** built-in grammars parse by default through the certified core
-(`ccore`), matching the C reference runtime (up from 34 in v0.58.0). See
-[Parser Engines and Upgrade Guide](/docs/parser-engines).
+See [Parser Engines](/docs/parser-engines) for the universal `internal/ccore` capability matrix
+and [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration) for upgrade notes from
+`v0.59.0`.
 
 ## Measured control input
 
@@ -63,25 +73,27 @@ typical code.
 
 ## Parity has a measured scope
 
-In v0.59.0, the recovery parity board ratchets node-for-node agreement at **79 of 79** cases (and
-79 of 79 `HasError` agreement) on `ccore` against the C reference runtime in CI
+On `internal/ccore`, the recovery parity board ratchets node-for-node agreement at **79 of 79**
+cases (and **79 of 79** `HasError` agreement) against the pinned C reference runtime in CI
 (`TestParityRecoveryBoard`, up from the historical 2026-09-19 legacy board result of 39 of 79
-against C 0.25.1). Other parity areas have separate boards and results. A clean result on one
-fixture does not establish a match for every input. See
-[Recovery and Correctness](/docs/recovery-and-correctness) for the board dates, methods, and known
-gaps.
+against C 0.25.1). All 118 external scanners pass 200,000-call `scandiff` differential checks
+against C. Other parity areas have separate boards and results; see
+[Recovery and Correctness](/docs/recovery-and-correctness) for the board dates, methods, and
+known gaps.
 
 The CGo parity harness uses C as a test oracle; it is not linked into the runtime. See
 [Contributing](/docs/contributing) for the separate harness and its requirements.
 
-## v1.0 performance goals
+## v1.0 release status and speed targets
 
-The [v1 design](https://github.com/odvcencio/gotreesitter/blob/main/docs/v1-design.md) sets an
-engine-floor target of a median no more than 3x C across all 206 grammars, with no file above 5x.
-For the top 50, the tuned target is a median no more than 2.5x C, no language above 4x, and
-99th-percentile edit latency no more than 20 ms at 137 KiB. Owner decision O-Q3 makes both rows
-release-blocking for v1.0. The top-20 stretch target is full parsing at no more than 2x C and edit
-latency at or below C. These are targets, not current results. See [The road to v1](/docs/v1).
+`v1.0.0-rc.1` through `v1.0.0-rc.3` complete the universal-engine architecture, delete the
+legacy engine, certify 206/206 grammars across `Fresh`, `Recover`, `Incr`, and `Ranges`, and
+retire all W5 `typescript/1MB` editor-latency exemptions. The
+[v1 design](https://github.com/odvcencio/gotreesitter/blob/main/docs/v1-design.md) defines the
+release-blocking D13 speed targets (engine-floor median <= 3× C across all 206 grammars with no
+file > 5×; top-50 median <= 2.5× C with no language > 4× and p99 edit <= 20 ms at 137 KiB) and
+top-20 stretch targets (full parse <= 2× C, edit <= C). See [The Road to v1](/docs/v1) and
+[v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration).
 
 ## A quick look
 

@@ -9,12 +9,16 @@ After an edit, incremental parsing can reuse unchanged parts of the previous tre
 the edit on the old tree, then give that tree and the new source to the parser. The parser reuses
 subtrees where its safety checks allow and reparses the rest.
 
-In v0.59.0, all **206 of 206** built-in grammars support clean incremental reuse
-on the certified core (`Incr`), and **163 of 206** also support incremental
-reuse on edits involving syntax errors (`ErrReuse`; the remaining 43 reparse
-fresh on error-tree edits). Certified core trees share no `*Node` with their old
-tree and carry no recorded edits on the new tree. Current defaults and fallback
-conditions are in [Parser Engines and Upgrade Guide](/docs/parser-engines).
+In `v1.0.0-rc.1`–`rc.3`, all **206 of 206** built-in grammars support clean incremental reuse
+and included ranges on the universal `internal/ccore` engine (`Incr`, `Ranges`), and
+**163 of 206** also support incremental reuse on edits involving syntax errors (`ErrReuse`; the
+remaining 43 fail closed to a fresh parse on error-tree edits). `internal/ccore` trees share no
+`*Node` headers with their old tree and carry no recorded edits on the new tree. When reuse
+cannot be proven safe (uncertified custom blobs, unregistered scanners, caller `TokenSource`
+streams, explicit `ParseWorkLimits`, UTF-16 old trees, or mismatched edits), the parser falls
+back cleanly to a fresh parse and records the reason in
+`IncrementalParseProfile.ReuseUnsupportedReason`. See
+[Parser Engines and Universal ccore](/docs/parser-engines).
 
 This page assumes you have a tree from `Parser.Parse`.
 See [Syntax Trees and Nodes](/docs/syntax-trees-and-nodes) for tree ownership.
@@ -113,23 +117,23 @@ A parse can also run fresh if the reuse checks decline. Keep the old source
 buffer immutable while any tree uses it.
 
 When the source is unchanged, no edit is pending, and included ranges still match,
-`ParseIncremental` can return the same tree with an additional retained handle.
+`ParseIncremental` can return the same tree with an additional retained handle (0 allocations).
 Release each returned handle, even when the old and new pointers are equal.
 The dated no-edit control result is on [Performance](/docs/performance).
 
-Legacy reparses can update parent links on reused nodes. Read the returned tree
-after the reparse. Copy the old tree before editing if a reader needs an
-independent snapshot, and release the copy when that reader finishes.
-`Tree.Edit` already updates node spans, so apply each edit once.
+Because `internal/ccore` trees never mutate an old tree's `*Node` parent links during reparse,
+old snapshots remain intact until released; copy the old tree with `Tree.Copy()` before calling
+`Tree.Edit` if another reader needs the pre-edit offsets. `Tree.Edit` updates node spans in
+place, so apply each edit once.
 
-A complete parse can contain error nodes. Check `RootNode().HasError()` for
-syntax and `ParseStopReason()` for early stops. `ParseIncrementalStrict`
-returns an error on an early stop. Release a returned tree even when you also
-receive an error.
+A complete parse can contain error nodes. Check `RootNode().HasError()` for syntax and
+`ParseStopReason()` for early stops. `ParseIncrementalStrict` returns an error on an early stop.
+Release a returned tree even when you also receive an error.
 
 UTF-16, custom token sources, and profiling all have incremental counterparts:
 `ParseIncrementalUTF16`, `ParseIncrementalWithTokenSource`, `ParseIncrementalProfiled` (returns an
-`IncrementalParseProfile` with reuse attribution), and the option-based
+`IncrementalParseProfile` with the 16 stable v1.0 reuse/attribution fields including
+`ReuseUnsupported` and `ReuseUnsupportedReason`), and the option-based
 `parser.ParseWith(source, gotreesitter.WithOldTree(oldTree))`.
 
 ## What changed: two different questions

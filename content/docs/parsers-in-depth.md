@@ -87,9 +87,13 @@ variants turn it into an error. Like a timeout, it is also cooperative: it ends 
 next check, not instantly.
 
 Timeouts and cancellation are two of several reasons a parse can stop early.
-`ParseStopReason()` also reports resource limits — `ParseStopNodeLimit`,
-`ParseStopMemoryBudget`, `ParseStopStackDepthLimit` — through the same channel, so one
-`ParseStoppedEarly()` check covers all of them.
+`ParseStopReason()` also reports resource limits — `ParseStopIterationLimit`,
+`ParseStopNodeLimit`, `ParseStopMemoryBudget`, and `ParseStopStackDepthLimit` — through the
+same channel, so one `ParseStoppedEarly()` check covers all of them. On `internal/ccore`, an
+early stop returns an empty stopped `ERROR` tree (`HasError() == true`,
+`ParseStoppedEarly() == true`, original `ParseStopReason()`). To configure explicit work
+limits, pass `ParseWorkLimits{IterationLimit: ..., NodeLimit: ...}` to `SetParseWorkLimits`
+(the legacy `StackDepthLimit` field on `ParseWorkLimits` was removed in `v1.0.0-rc.1`).
 
 ## Strict parsing: partial trees vs errors
 
@@ -138,9 +142,9 @@ produced only for incremental parses; `ParseResult.ProfileAvailable` tells you w
 present. `ParseWithStrict` is the strict counterpart. The return is a
 `ParseResult{Tree, Profile, ProfileAvailable}` rather than a bare `*Tree`.
 
-## Debugging a parse
+## Debugging and observing a parse
 
-Three hooks apply here, all off by default and meant for diagnostics rather than production:
+Two public hooks apply on `internal/ccore`, both off by default:
 
 - **`SetLogger(fn ParserLogger)`** — `ParserLogger` is `func(kind ParserLogType, message string)`.
   It receives the parser's internal event stream: `kind` is `ParserLogLex` for token-source
@@ -153,12 +157,12 @@ Three hooks apply here, all off by default and meant for diagnostics rather than
   })
   ```
 
-- **`SetGLRTrace(true)`** — verbose GLR stack tracing to stdout. Use it when a grammar forks and
-  you want to watch the [graph-structured stack](/docs/architecture) evolve; it is noisy enough
-  that it stays stdout-only and debug-only.
-- **`SetAmbiguityProfile(*AmbiguityProfile)`** — installs a counter sink that tallies parser
-  state, lookahead, and action counts, for measuring how GLR-heavy a workload is. Pass `nil` to
-  disable.
+- **`SetProgressCallback(fn func(ParseState) bool)`** — receives live byte-offset and
+  error-state progress updates during a parse. Return `true` to cancel the parse cleanly with
+  `ParseStopCancelled`.
+
+(The legacy `SetGLRTrace` and `SetAmbiguityProfile` hooks were removed from the public root
+package in `v1.0.0-rc.1`; see [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration).)
 
 ## Concurrency: ParserPool
 
@@ -183,8 +187,7 @@ Each `pool.Parse` (or `pool.ParseStrict`) checks a parser out of an internal `sy
 re-applies the pool's configured defaults, runs the parse, and returns the parser. Re-applying
 defaults on checkout is what makes the pool safe: the pool scrubs a logger or cancellation flag
 left on a parser by one request before the next request sees it. Configure pool-wide defaults
-with the `WithParserPool…` options: `WithParserPoolLogger`, `WithParserPoolTimeoutMicros`,
-`WithParserPoolIncludedRanges`, `WithParserPoolGLRTrace`, and `WithParserPoolAmbiguityProfile`.
+with `WithParserPoolLogger`, `WithParserPoolTimeoutMicros`, and `WithParserPoolIncludedRanges`.
 
 ## Parsing a subset: included ranges
 

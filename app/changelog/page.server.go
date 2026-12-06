@@ -32,7 +32,7 @@ var (
 	pullRequestPattern = regexp.MustCompile(`(?i)\bPRs?\s+#([0-9]+)(?:\s+and\s+#([0-9]+))?`)
 	issuePattern       = regexp.MustCompile(`(?i)\bissue\s+#([0-9]+)`)
 	commitPattern      = regexp.MustCompile("`([0-9a-f]{7,40})`")
-	tagPattern         = regexp.MustCompile(`\bv[0-9]+\.[0-9]+\.[0-9]+\b`)
+	tagPattern         = regexp.MustCompile(`\bv[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?\b`)
 	actionsRunPattern  = regexp.MustCompile(`(?i)\brun\s+\x60?([0-9]+)\x60?\b`)
 	knownActionsRuns   = map[string]struct{}{"32609724840": {}}
 )
@@ -496,6 +496,15 @@ func releaseImpactClass(release releasecatalog.Release) string {
 
 func releaseNarrative(release releasecatalog.Release) (string, string) {
 	switch displayVersion(release) {
+	case "v1.0.0-rc.3":
+		return "Ship persistent CLI serving, standalone TagsQuery(), custom-blob tsquery, and cross-platform packaging.",
+			"This release candidate adds the persistent NDJSON stdio worker (gotreesitter serve, protocol v1), -blob custom grammar loading and recursive grep on the CLI, batch queries (gotreesitter query -batch), -blob and -no-validate on cmd/tsquery, and standalone TagsQuery() across all 206 grammars/<name> packages (+0 bytes when uncalled). It also adds cross-platform packaging for 6-platform npm (@m31labs/gotreesitter), 8-target PyPI wheels (gotreesitter), the Rust gotreesitter-cli crate, prebuilt browser WASM (@m31labs/gotreesitter-wasm), WASI, Homebrew, Scoop, Nix, distroless Docker, shell/PowerShell installers, and a reusable GitHub Action, while fixing Racket scanner allocations and reporting early parse stops as CLI failures."
+	case "v1.0.0-rc.2":
+		return "Export standalone HighlightQuery() across all 206 grammar packages.",
+			"Every standalone grammars/<name> package now exports HighlightQuery() string returning its resolved built-in highlight query (including .scm overrides and query inheritance) without importing the aggregate grammars catalog, adding zero bytes to binaries that do not call it."
+	case "v1.0.0-rc.1":
+		return "Make internal/ccore universal, delete the legacy engine, and freeze the v1.0 architecture.",
+			"This first v1.0 release candidate deletes the legacy Go parser engine (-268k LOC), makes internal/ccore universal across all 206 built-in grammars (206/206 Fresh, Recover, Incr, and Ranges), custom LoadLanguage/grammargen grammars, and caller TokenSource streams, and trims the root gotreesitter package from 449 to 16 files behind a cmd/facadegen facade over internal/engine and pure-stdlib internal/scanner. Zero-*Node-header ccore.NodeReader fast paths cut consumer latency by 45% geomean (FactProgramGo -78%), lazy per-grammar support registration shrinks standalone grammars/go binaries by 48.8% (8.71 MiB to 4.46 MiB), TinyGo -scheduler=none builds drop to 819 KiB WASM, JS/TS/TSX move to in-repo grammargen ownership with ES2018 tagged template literals, and all 6 W5 typescript/1MB exemptions are retired."
 	case "v0.59.0":
 		return "Parse all 206 built-in grammars through the certified core.",
 			"This release completes core certification across all 206 built-in grammars (50/50 top-50, 100/100 top-100, 30/30 Tier 1), with 206/206 incremental reuse, 118/118 bound Go external scanners, 141/206 included-range parsing, 163/206 error-tree incremental reuse, and 11/206 native ambiguity forests. It retires the frozen compact scheduler, routes public queries and highlighters through internal/query (4.04x geomean speedup), ships Swift 0.7.4 and internal/tablebuild Go DSL custody for 24 owned grammars, and ratchets recovery parity at 79/79 against the C reference runtime. Review the upgrade notes for newly matching C error trees, Go/Swift grammar updates, parse-stop behavior, and planned v1 API removals; one parser can still opt out with SetAdmissionCandidateRoute(false)."
@@ -625,12 +634,12 @@ func historicalTrail(release releasecatalog.Release) []map[string]any {
 
 func campaignTrail() []map[string]any {
 	return []map[string]any{
-		trailLink("v0.48.0", "Swift corpus and route evidence", repositoryURL+"/releases/tag/v0.48.0"),
-		trailLink("v0.47.1", "Emergency recovery fix", repositoryURL+"/releases/tag/v0.47.1"),
-		trailLink("PR #505", "Retire skipped-error class", repositoryURL+"/pull/505"),
-		trailLink("PR #508", "Retire recovery-action class", repositoryURL+"/pull/508"),
-		trailLink("PR #510", "Retire root fallback class", repositoryURL+"/pull/510"),
-		trailLink("PR #511", "Retire recovery materialization class", repositoryURL+"/pull/511"),
+		trailLink("v1.0.0-rc.3", "Serve worker, TagsQuery(), and polyglot packaging", repositoryURL+"/releases/tag/v1.0.0-rc.3"),
+		trailLink("v1.0.0-rc.2", "Standalone HighlightQuery() across 206 packages", repositoryURL+"/releases/tag/v1.0.0-rc.2"),
+		trailLink("v1.0.0-rc.1", "Universal ccore, legacy deleted, 16-file root facade", repositoryURL+"/releases/tag/v1.0.0-rc.1"),
+		trailLink("v0.59.0", "206/206 certified on ccore, internal/query 4.04x", repositoryURL+"/releases/tag/v0.59.0"),
+		trailLink("v0.58.0", "First 34 grammars graduated onto ccore", repositoryURL+"/releases/tag/v0.58.0"),
+		trailLink("v0.48.0", "Swift corpus and recovery retirement campaign", repositoryURL+"/releases/tag/v0.48.0"),
 	}
 }
 

@@ -87,7 +87,7 @@ no-ops. Keep your externals list this honest.
 
 ### The interface
 
-From `language.go`:
+From `internal/scanner` (re-exported on the root `gotreesitter` package):
 
 ```go
 type ExternalScanner interface {
@@ -99,20 +99,19 @@ type ExternalScanner interface {
 }
 ```
 
-Here is the lifecycle, as the runtime actually drives it (`parser_dfa_token_source.go`):
+Here is the lifecycle as `internal/ccore` drives it:
 
-- The runtime calls `Create` when it initializes a token source for a parse; the returned payload
-  is passed to every other method. Use a pointer to a concrete struct; scanners conventionally
-  panic on a wrong payload type.
-- The runtime calls `Destroy` when it closes or resets the token source.
+- The runtime calls `Create` when it initializes a parser binding for a parse; the returned
+  payload is passed to every other method. Use a pointer to a concrete struct; scanners
+  conventionally panic on a wrong payload type.
+- The runtime calls `Destroy` when it tears down or resets the scanner instance.
 - `Serialize(payload, buf) int` writes scanner state into `buf` and returns the byte count. The
-  runtime hands you a 4096-byte buffer (`externalScannerSerializationBufferSize`) — larger than
-  C's 1024 — and snapshots state around retries and, when checkpoints are enabled, **after
-  external tokens**. Keep `Serialize` allocation-free and cheap. `Deserialize` restores from a
-  snapshot, which may be empty; treat an empty snapshot as a reset to initial state.
+  runtime hands you a 4096-byte buffer and snapshots state around retries and after external
+  tokens. Keep `Serialize` allocation-free and cheap. `Deserialize` restores from a snapshot,
+  which may be empty; treat an empty snapshot as a reset to initial state.
 - `Scan` returns true if it recognized a token. On true, the runtime reads the result from the
-  lexer (symbol + span). On false, the runtime discards position effects (it does not discard
-  state effects — see `FailurePreservingExternalScanner` below).
+  lexer (symbol + span). On false, the runtime discards cursor effects and restores scanner
+  state from the prior checkpoint.
 
 ### The dual numbering contract (differs from C!)
 
@@ -130,21 +129,16 @@ Every scanner in this repo therefore keeps two constant sets (see `grammars/svel
 the pattern): token indexes for gating, and symbol IDs for results. Resolve the symbols from the
 `Language` at construction time, rather than hard-coding them.
 
-### Scanner binding in v0.54.0
+### Binding external scanners to a loaded language
 
-The scanner ports now bind result symbols through `ExternalScannerForLanguage` on the loaded
-grammar. Do not copy symbol IDs from another blob. The
-[scanner implementation directory](https://github.com/odvcencio/gotreesitter/tree/v0.55.1/grammars/runtime)
-contains the binding methods. `ExternalLexer` also avoids redundant read-frontier updates.
-This reduces scanner work without changing the public `ExternalScanner` interface.
-
-`LexState.AcceptEOF` records explicit acceptance of the end token. This is distinct from
-`AcceptToken`, where zero does not identify an ordinary token. See
-[language.go](https://github.com/odvcencio/gotreesitter/blob/v0.55.1/language.go).
+Bundled scanner ports bind result symbols through `ExternalScannerForLanguage` on the loaded
+grammar rather than hardcoding symbol IDs from another blob. See the
+[scanner implementation directory](https://github.com/odvcencio/gotreesitter/tree/main/grammars/runtime).
+`LexState.AcceptEOF` records explicit acceptance of the end token, distinct from `AcceptToken`.
 
 ### The lexer API
 
-From `external_lexer.go`, with C equivalents:
+From `internal/scanner/external_lexer.go` (re-exported on the root `gotreesitter` package), with C equivalents:
 
 | Go | C | Semantics |
 |---|---|---|
@@ -158,7 +152,7 @@ From `external_lexer.go`, with C equivalents:
 | `AdvanceSpaces(skip bool) int`, `AdvanceUntilNewline(skip bool) int` | (helpers) | Bulk equivalents of repeated `Advance` for ASCII-space runs / to-end-of-line runs. |
 
 You must not reinvent these span rules — they mirror C's `ts_lexer` exactly, and the comments in
-`external_lexer.go` document why:
+`internal/scanner/external_lexer.go` document why:
 
 - If `Scan` returns true and you never called `MarkEnd`, the end defaults to the current cursor,
   including cursor movement from `Advance(true)`.
@@ -168,9 +162,8 @@ You must not reinvent these span rules — they mirror C's `ts_lexer` exactly, a
 
 `Previous()` reads a raw source rune, not a prior grammar token. The core lexer can consume
 whitespace or a comment as an extra between two scanner calls. That extra can become the rune
-that `Previous()` returns. Store required token-boundary history in scanner payload state instead.
-A scanner that calls `Previous()` cannot claim `StatelessExternalScanner`: it fails the stateless
-quiescence proof used for incremental reuse admission.
+that `Previous()` returns. Store required token-boundary history in scanner payload state instead
+and serialize it cleanly in `Serialize` / `Deserialize`.
 
 ### A condensed scanner example
 
@@ -204,10 +197,6 @@ func (s *PawnScanner) Create() any                           { return nil }
 func (s *PawnScanner) Destroy(any)                           {}
 func (s *PawnScanner) Serialize(payload any, buf []byte) int { return 0 }
 func (s *PawnScanner) Deserialize(payload any, buf []byte)   {}
-
-// Stateless scanners can safely opt into both fast paths.
-func (s *PawnScanner) SupportsIncrementalReuse() bool    { return true }
-func (s *PawnScanner) PreservesStateOnScanFailure() bool { return true }
 
 func (s *PawnScanner) Scan(payload any, lx *gts.ExternalLexer, valid []bool) bool {
 	if valid[tokCallbackSignatureStart] && scanCallbackSignatureStart(lx) {
@@ -329,117 +318,79 @@ need to move a scanner between two Languages with different symbol numbering, us
 remapper: `gotreesitter.AdaptExternalScannerByExternalOrder(sourceLang, targetLang)
 (ExternalScanner, bool)`. See [Languages](/docs/languages) for the rest of the registry surface.
 
-### Optional capability interfaces
+### Legacy hint interfaces removed in v1.0
 
-- `IncrementalReuseExternalScanner` (`SupportsIncrementalReuse() bool`): declare true only if
-  reusing subtrees across edits is safe for your state. Stateless scanners: yes. Python-style
-  indent stacks deliberately leave this unimplemented, so edits force a conservative reparse.
-- `StatelessExternalScanner` (`ExternalScannerIsStateless() bool`): declare true only after you
-  prove that `Scan` depends on local lookahead and valid symbols only. Do not declare it when
-  `Scan` reads `Previous()` or other cross-token history.
-- `FailurePreservingExternalScanner` (`PreservesStateOnScanFailure() bool`): declare true if `Scan`
-  returning false never mutated the payload — this lets the runtime skip defensive state
-  snapshots on the hot path.
+Prior to `v1.0.0-rc.1`, the legacy engine inspected optional hint interfaces such as
+`IncrementalReuseExternalScanner`, `StatelessExternalScanner`, `CheckpointedExternalScanner`,
+and `FailurePreservingExternalScanner`. All of those legacy hint interfaces were **removed in
+`v1.0.0-rc.1`** (see [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration)). Implement
+only the five-method `gotreesitter.ExternalScanner` interface (`Create`, `Destroy`, `Serialize`,
+`Deserialize`, `Scan`).
+
+> [!IMPORTANT] Custom `grammargen` grammars & C-faithful lookahead
+> Under `internal/ccore` (and C tree-sitter), a lookahead token produced by `Scan` is kept
+> across parser reductions rather than re-lexed in the post-reduce state. If a custom
+> `grammargen` grammar merges two mutually exclusive external tokens into one LALR reduce-only
+> state, enable LR(1) state splitting (`g.EnableLRSplitting = true`) or disambiguate them in
+> `Scan` and rebuild the blob.
 
 ### Markdown scanner certification matrix
 
-In v0.59.0, all **118** built-in external scanners — including both `markdown`
-([#1783](https://github.com/odvcencio/gotreesitter/pull/1783)) and `markdown_inline`
-([#1886](https://github.com/odvcencio/gotreesitter/pull/1886)) — are registered,
-verified by 200,000-call `scandiff` against pinned C, and certified for incremental
-reuse on `internal/ccore` by default.
+In `v1.0.0-rc.1`–`rc.3` (and `v0.59.0`), all **118** built-in external scanners — including
+both `markdown` ([#1783](https://github.com/odvcencio/gotreesitter/pull/1783)) and
+`markdown_inline` ([#1886](https://github.com/odvcencio/gotreesitter/pull/1886)) — are
+registered via `Register<Name>Support()`, verified by 200,000-call `scandiff` against pinned C,
+and certified for incremental reuse on `internal/ccore`.
 
-On the historical legacy-engine route (documented below from v0.55.1),
-[PR #455](https://github.com/odvcencio/gotreesitter/pull/455) certified only
-the block-level `markdown` scanner. Its
-[merge commit `91a5dccc`](https://github.com/odvcencio/gotreesitter/commit/91a5dccc01904dd18d75d7ea84b3a01a67b356c2)
-records the proof.
+Historical note (retired legacy engine, `v0.55.1`):
+[PR #455](https://github.com/odvcencio/gotreesitter/pull/455) originally certified only
+the block-level `markdown` scanner (`91a5dccc`), while `markdown_inline` fell back to full
+parses on edited inputs:
 
-The `markdown` scanner-dependent route records scanner checkpoints. A changed
-edit can enter old-tree reuse only for a clean old tree. The normal dirty-span,
-fragility, byte-equality, parser-state, and scanner-boundary gates still apply.
-
-The proof compares each incremental tree with a fresh production parse. It
-covers insert, delete, and changed-length replace edits at the start, middle,
-and end of 8 KiB clean documents. It also requires 25% reused bytes for a
-middle replace in a 256 KiB document. It does not promise O(edit) time.
-
-The `markdown_inline` scanner remains uncertified in v0.55.1. The
-same-width token-invariant shortcut uses authenticated lexical dependency proofs,
-but the shortcut does not cover `markdown_inline`. Its changed edits use the production
-full-parse fallback. The Markdown proof does not apply to `markdown_inline` or
-error-bearing old Markdown trees.
-
-| Language | Changed-edit contract |
+| Language | Historical v0.55.1 legacy-engine contract |
 |---|---|
 | `markdown` | Certified checkpointed reuse for clean old trees. |
 | `markdown_inline` | Fallback (uncertified) for edited parses. |
 
-Ordinary certified subtree reuse and no-edit reuse remain available.
-The restored shortcut does not certify any additional scanner for general reuse.
+On `v1.0`, both `markdown` and `markdown_inline` parse and reuse subtrees on `internal/ccore`.
 
 ## Hard-learned behavioral contracts
 
-These four contracts came out of this project's C-parity work. They apply mainly when you
-implement a **full custom `TokenSource`** (`parser_api.go`: `Next() Token`, returning a
-zero-`Symbol` token at EOF) instead of, or in addition to, an external scanner — but (a) and (b)
-also affect scanner authors.
+These contracts came out of this project's C-parity work. They apply mainly when you implement
+a **full custom `TokenSource`** (`Next() Token`, returning a zero-`Symbol` token at EOF)
+instead of, or in addition to, an external scanner — and (a) and (b) also affect scanner
+authors.
 
 **(a) Emit extras; never skip silently.** If the grammar declares whitespace as an extra token,
 your token source must *emit* it as that extra symbol, not swallow it. Here is a real incident: a
 hand-written token source skipped horizontal whitespace instead of emitting the grammar's
 `_whitespace` extra. C shifts whitespace extras, which advances the parse position, so when error
 recovery re-lexed, the Go anchor sat one byte behind C's and the ERROR spans diverged. The fix and
-its rationale are preserved as a comment in `grammars/authzed_lexer.go` ("emit it the same way
+its rationale are preserved as a comment in `grammars/runtime/authzed_lexer.go` ("emit it the same way
 instead of silently skipping, so error recovery re-lexes at the true content byte"). For external
 scanners, the same rule applies differently: use `Advance(skip=true)` only for bytes the grammar
 genuinely treats as skippable in that context, and remember that skip never moves the marked end.
 
 **(b) EOF must mirror C: no accept at EOF without a matched token.** At end of input with nothing
-matched, return the zero-`Symbol` EOF token at the EOF position (`lexer.go` does exactly this).
+matched, return the zero-`Symbol` EOF token at the EOF position.
 Do not promote a partial match that never reached an accepting state, and do not fabricate a
-terminator the grammar did not ask for. This repo shipped a fix titled "mirror C tree-sitter
-behavior for EOF without accept," because getting it wrong flips end-of-file reductions and
+terminator the grammar did not ask for. Getting EOF wrong flips end-of-file reductions and
 changes the last node of every tree. For external scanners: `Lookahead() == 0` means EOF, and
 returning true there is correct only for genuine zero-width EOF-terminator tokens (Pawn's
 terminators, dedents), with `MarkEnd` placed deliberately.
 
-**(c) Error-mode lexing.** C's `ts_parser__lex` re-lexes at the recovery frontier with the most
-permissive lex mode — `LexModes[0]`, the ERROR_STATE mode — and the faithful C recovery port
-expects the same: after `SetParserState(0)`, tokens should carry error-mode identity. The
-built-in DFA token source honors this. The runtime discovers the capability through the
-`errorModeLexingTokenSource` interface in `parser_api.go` (`lexesErrorModeAtErrorState() bool`),
-but state this honestly: that method name is unexported, so **an out-of-tree token source cannot
-currently declare the capability**, even if it implements the behavior (Go's unexported interface
-methods are package-scoped). Here is what happens instead (`parser_recover_c.go`,
-`cRecoverCustomSourceEligibleFor`): if your source supports `SkipToByte`, the grammar has usable
-lex tables, **and it has no external scanner/symbols**, the engine substitutes its own DFA in
-error mode and resyncs your source afterward. Otherwise recovery decisions can diverge from C on
-error-bearing inputs. Until the marker is exported, implement `SetParserState(0)` to mean
-most-permissive lexing anyway (it is the correct behavior), support `SkipToByte`, and test error
-inputs against the C oracle rather than assuming they behave correctly. See
-[Recovery and Correctness](/docs/recovery-and-correctness) for the full election model this feeds
-into.
+**(c) Custom `TokenSource` streams on `internal/ccore` (`v1.0`).** In `v1.0`, ordinary caller
+`TokenSource` streams route through `internal/ccore`'s `streamProv` bridge with fresh-parse
+fallback on incremental edits (`ReuseUnsupportedReason`). Implement `SkipToByte(offset uint32) Token`
+and `SkipToByteWithPoint(offset uint32, pt Point) Token` deterministically if your source
+supports random-access seeking, and test both clean and error-bearing inputs against the C
+oracle rather than assuming error recovery matches.
 
-**(d) Parser-state plumbing for TokenSource implementers.** The parser feeds context through
-optional, structurally matched methods (all exported names, so out-of-tree types satisfy them):
-
-- `SetParserState(state StateID)` — the runtime calls this before lexing each token with the
-  primary live stack's state; state selects the lex mode and, for scanners, the
-  `ExternalLexStates` row. State 0 is the error state (see (c)).
-- `SetGLRStates(states []StateID)` — when multiple GLR stacks are live, this carries the full set
-  of stack-top states. Compute external-token validity as the **union** across them — this is
-  exactly what the built-in source does — then let the parser prune. The set clears (or narrows
-  to a single state) when the fork collapses.
-- `SkipToByte(offset uint32) Token` / `SkipToByteWithPoint(offset uint32, pt Point) Token` — jump
-  to a byte offset and return the first token at or after it. Incremental subtree reuse requires
-  this method (`IncrementalReuseTokenSource`, `SupportsIncrementalReuse() bool`), and recovery
-  resync uses it too. It must be deterministic: skipping to offset N and then calling `Next`
-  repeatedly must yield the same stream as `Next`-ing from the start past N.
-- If the parse uses `Parser.SetIncludedRanges`, an included-range filter wraps your source and
-  forwards `SetParserState`/`SetGLRStates`/`SkipToByte`/error-mode queries to you
-  (`included_ranges.go`). Implement the methods on the base source, and the wrapper composes for
-  free.
+**(d) State and range composition.** When a parse uses `Parser.SetIncludedRanges`, the engine
+composes range filtering cleanly over the lexer/scanner stream (`206/206` built-in grammars
+certified for `Ranges` in `v1.0`). Remember that under `internal/ccore`, a custom grammar with
+an external scanner keeps its lookahead token across parser reductions (exact C semantics), so
+avoid merging mutually exclusive external tokens into the same LR state.
 
 ## Before you ship a scanner port
 

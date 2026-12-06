@@ -68,7 +68,7 @@ to be; you just do not get a parse of it.
 Zero disables it. This is a separate limit for each parse, not one deadline for the whole document.
 `SetCancellationFlag(*uint32)` shares a caller-owned cancellation flag with those parsers.
 Update the flag with `atomic.StoreUint32`. Both settings apply to cached parsers and parsers
-created later. See the [source contract](https://github.com/odvcencio/gotreesitter/blob/v0.55.1/injection.go).
+created later. See [internal/engine/injection.go](https://github.com/odvcencio/gotreesitter/blob/main/internal/engine/injection.go).
 
 ## The injection query
 
@@ -159,9 +159,11 @@ The full API surface mirrors the rest of the engine for UTF-16 callers: `ParseUT
 
 The injection parser is a loop over something you can also drive directly:
 `Parser.SetIncludedRanges([]Range)` restricts a parse to a set of byte ranges — the parser lexes
-and parses *only* those spans, and it filters tokens outside them internally. This is the exact
-mechanism upstream describes for multi-language documents, and it is how gotreesitter parses
-multi-range injections (an embedded region interrupted by template syntax, say).
+and parses *only* those spans, and it filters tokens outside them internally. Starting in
+`v1.0.0-rc.1`, **all 206 of 206** built-in grammars are certified for included-range parsing
+(`Ranges`) on `internal/ccore`. This is the exact mechanism upstream describes for
+multi-language documents, and it is how gotreesitter parses multi-range injections (an embedded
+region interrupted by template syntax, say).
 
 ```go
 parser := gts.NewParser(grammars.GoLanguage())

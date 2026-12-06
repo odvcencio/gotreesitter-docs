@@ -103,23 +103,31 @@ for a downstream consumer — see [Authoring Languages](/docs/authoring-language
 path there is `grammargen.ImportGrammarJSON` → `grammargen.GenerateLanguageAndBlob` →
 `grammars.Register`/`RegisterExtension`.
 
-## Gates in v0.59.0
+## Gates in v1.0
 
-The [v0.59.0 CI workflow](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/.github/workflows/ci.yml)
-splits checks into a light PR tier and a heavy nightly/release tier
-(`ci [tier: heavy]`), selecting compile, test, grammar dashboard
-(`cmd/grammardashboard -check`), counter ledger (`perfcounterledger -stale`),
-parity, recovery board (79/79 ratchet), and performance jobs according to its
-event and path rules. Check the workflow for the current job graph rather than
-assuming every PR runs the same suites.
+The [CI workflow](https://github.com/odvcencio/gotreesitter/blob/main/.github/workflows/ci.yml)
+splits checks into a light PR tier and a heavy nightly/release tier (`ci [tier: heavy]`),
+selecting compile, layout/policy guards, package tests, grammar dashboard
+(`cmd/grammardashboard -check`), counter ledger (`perfcounterledger -stale`), `ccore-equality-cgo`
+against pinned C tree-sitter `0.27.1`, recovery board (79/79 ratchet), and performance jobs
+according to event and path rules.
 
-Use the [v0.59.0 contributing guide](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/CONTRIBUTING.md)
-for focused commands and safe local runners. It recommends one grammar per isolated container
-for broad parity work. The [v1 design](https://github.com/odvcencio/gotreesitter/blob/main/docs/v1-design.md)
-defines the engine graduation and v1 release gates.
+Core engine changes under `internal/ccore` and root adapters also run:
 
-`AGENTS.md` at the repo root has the fuller day-to-day workflow these gates assume — Docker
-isolation, one language at a time, correctness before performance.
+- `go run ./cmd/v1guard -base <base>` — blocks language-name switches and unapproved environment
+  reads in engine packages (D6).
+- `go run ./cmd/v1layout -base <base>` — enforces the 16-file root facade budget, API snapshots,
+  and build-tag coverage (D9).
+- `go run ./cmd/citestplan -stale-run-names` — confirms every test package has a declared CI
+  lane.
+- `bash cgo_harness/docker/run_parity_in_docker.sh --label ccore-json -- "bash /workspace/cgo_harness/docker/ccore_equality.sh json"`
+  — compares parse traces, visible-tree digests, subtree-record hashes, and incremental chains
+  against pinned C `0.27.1`.
+
+Use the [contributing guide](https://github.com/odvcencio/gotreesitter/blob/main/CONTRIBUTING.md)
+for focused commands and safe local Docker runners, and [AGENTS.md](https://github.com/odvcencio/gotreesitter/blob/main/AGENTS.md)
+for day-to-day workflow rules (Docker isolation, one language at a time, signed commits,
+correctness and deterministic counters before timing, and keeping raw evidence out of git).
 
 ## Contributors
 

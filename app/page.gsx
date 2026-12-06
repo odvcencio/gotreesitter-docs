@@ -4,13 +4,13 @@ func Page() Node {
 	return <section class="page home-page">
 		<section class="home-hero" aria-labelledby="home-title">
 			<div class="home-intro">
-				<p class="eyebrow">gotreesitter · Go · v0.59.0</p>
+				<p class="eyebrow">gotreesitter · Go · v1.0.0-rc.3 · stable v0.59.0</p>
 				<h1 class="home-title" id="home-title">Read the code. Follow the tree.</h1>
 				<p class="home-lede">
-					gotreesitter parses Tree-sitter grammars in Go. Choose a language, point at a token, and follow it to the named node and its byte range.
+					gotreesitter parses Tree-sitter grammars in pure Go — no CGo, no C toolchain. Universal <code>internal/ccore</code> across all 206 grammars, standalone single-language packages, a persistent CLI worker, and native bindings for Node, Python, Rust, WASM, and WASI.
 				</p>
 				<p class="home-facts">
-					Released 2026-12-01 · 206 grammars · 118 Go external scanners · 4 registered token sources · no CGo in the runtime · MIT
+					Released 2026-12-06 · 206 grammars · 118 Go external scanners · 4 registered token sources · universal ccore · no CGo · MIT
 				</p>
 			</div>
 			<div class="home-parse-heading">
@@ -19,9 +19,9 @@ func Page() Node {
 			</div>
 			{parserDemo()}
 			<div class="home-install">
-				<span class="install-label">Add the current release</span>
-				<div class="install" aria-label="Install gotreesitter v0.59.0">
-					<code class="cmd mono" tabindex="0" aria-label="Installation command; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v0.59.0</code>
+				<span class="install-label">Add the v1.0 release candidate (or stable v0.59.0)</span>
+				<div class="install" aria-label="Install gotreesitter v1.0.0-rc.3">
+					<code class="cmd mono" tabindex="0" aria-label="Installation command; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3</code>
 				</div>
 			</div>
 		</section>
@@ -44,8 +44,8 @@ func Page() Node {
 
 		<section class="home-receipts" aria-labelledby="receipts-title">
 			<div class="home-section-heading">
-				<h2 class="h2" id="receipts-title">Certified parsing in v0.59.0</h2>
-				<p>All 206 built-in grammars use the certified core by default. The playground uses the published v0.59.0 module.</p>
+				<h2 class="h2" id="receipts-title">Universal ccore parsing in v1.0.0-rc.3</h2>
+				<p>The legacy engine is retired. All 206 built-in grammars (206/206 Fresh, Recover, Incr, Ranges), custom blobs, and caller token sources parse on <code>internal/ccore</code>.</p>
 			</div>
 			<div class="receipt-grid">
 				<article class="receipt-card">
@@ -59,11 +59,12 @@ func Page() Node {
 					<a href="/docs/performance#certified-core-comparisons" data-gosx-link="true">Inputs and benchmarks <span aria-hidden="true">→</span></a>
 				</article>
 				<article class="receipt-card">
-					<div class="receipt-card-head"><h3>Reported editor workloads</h3></div>
-					<p>CSS and TOML used the same identifier edit in both implementations. Diff and Make were checked separately for edits at the end of a file.</p>
+					<div class="receipt-card-head"><h3>v1.0 engine &amp; consumer wins</h3></div>
+					<p>Zero-<code>*Node</code>-header <code>ccore.NodeReader</code> fast paths, lazy standalone grammar packages, and paired editor workloads.</p>
 					<dl class="receipt-measures">
-						<div><dt>CSS edit</dt><dd>0.79× C time</dd></div>
-						<div><dt>TOML edit</dt><dd>0.69× C time</dd></div>
+						<div><dt>Consumer geomean</dt><dd>-45% (FactProgramGo -78%)</dd></div>
+						<div><dt>Standalone binary</dt><dd>4.46 MiB (-48.8%)</dd></div>
+						<div><dt>CSS / TOML edit</dt><dd>0.79× / 0.69× C</dd></div>
 					</dl>
 					<a href="/docs/incremental-parsing" data-gosx-link="true">Integrate incremental parsing <span aria-hidden="true">→</span></a>
 				</article>
@@ -71,8 +72,8 @@ func Page() Node {
 		</section>
 
 		<section class="road-strip" aria-labelledby="road-title">
-			<div><h2 id="road-title">Which parser will I use?</h2></div>
-			<p>The same Go API selects the certified engine for eligible grammar requests. <a href="/docs/parser-engines" data-gosx-link="true">Certified grammars and upgrade steps <span aria-hidden="true">→</span></a></p>
+			<div><h2 id="road-title">Upgrading to v1.0 or embedding outside Go?</h2></div>
+			<p>Read the <a href="/docs/v1-migration" data-gosx-link="true">v1.0 migration, versioning, and grammar-format guide <span aria-hidden="true">→</span></a> or the <a href="/docs/distribution" data-gosx-link="true">CLI, serve protocol, and multi-language distribution guide <span aria-hidden="true">→</span></a>.</p>
 		</section>
 
 		<section class="home-features" aria-labelledby="features-title">
@@ -92,7 +93,9 @@ func Page() Node {
 		</section>
 
 		<footer class="home-footer">
-			<span>gotreesitter · v0.59.0 · MIT</span>
+			<span>gotreesitter · v1.0.0-rc.3 (stable v0.59.0) · MIT</span>
+			<a href="/docs/v1-migration" data-gosx-link="true">v1.0 migration <span aria-hidden="true">→</span></a>
+			<a href="/docs/distribution" data-gosx-link="true">Distribution <span aria-hidden="true">→</span></a>
 			<a href="/docs/performance" data-gosx-link="true">Performance evidence <span aria-hidden="true">→</span></a>
 			<a href="/docs/contributing#contributors" data-gosx-link="true">Contributors <span aria-hidden="true">→</span></a>
 		</footer>

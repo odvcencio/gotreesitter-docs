@@ -11,21 +11,32 @@ syntax tree. You can try a grammar before installing anything.
 
 ## Requirements
 
-You need Go 1.22.0 or newer for the v0.59.0 module. You can confirm the minimum in its
-[go.mod](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/go.mod).
+You need Go 1.22.0 or newer (`go.mod` specifies `go 1.22.0`, zero third-party runtime
+dependencies). Confirm the minimum in
+[go.mod](https://github.com/odvcencio/gotreesitter/blob/main/go.mod).
 
 ## Install
 
-These examples and the playground use the published module. To see how all 206 built-in grammars
-run on the certified core and how to compare routes, read [Parser Engines and Upgrade Guide](/docs/parser-engines).
-
-Add v0.59.0 to your module:
+Install the v1.0 release candidate (`v1.0.0-rc.3`) or the current stable release (`v0.59.0`):
 
 ```sh
+# v1.0 release candidate (universal ccore, legacy engine removed, standalone HighlightQuery/TagsQuery)
+go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3
+
+# Current stable release
 go get github.com/odvcencio/gotreesitter@v0.59.0
 ```
 
-You get the parser and all 206 built-in grammars in the same module.
+You get the parser and all 206 built-in grammars in the same module. For single-language
+binaries, import `github.com/odvcencio/gotreesitter/grammars/<name>` directly so the Go linker
+only embeds that one grammar (~4.46 MiB vs 8.71 MiB, with `Language()`, `HighlightQuery()`, and
+`TagsQuery()`). Looking for the CLI, Node, Python, Rust, browser WASM, or WASI instead? See
+[CLI, Serve Protocol & Distribution](/docs/distribution).
+
+> [!TIP] Upgrading from `v0.59.0`?
+> Most standard callers need zero code changes. See
+> [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration) for the complete list of
+> retired legacy APIs and [Parser Engines](/docs/parser-engines) for universal `ccore` behavior.
 
 ## Parse a Go file
 
@@ -188,7 +199,8 @@ the parsed tree.
 
 ## Keep going
 
-- [Queries](/docs/queries) find nodes by structure.
+- [CLI, Serve Protocol & Distribution](/docs/distribution) — run gotreesitter from the CLI, Node, Python, Rust, browser WASM, or WASI.
+- [Queries](/docs/queries) find nodes by structure and generate typed Go wrappers with `cmd/tsquery`.
 - [Incremental Parsing](/docs/incremental-parsing) reuses a previous tree after an edit.
-- [Syntax Highlighting](/docs/syntax-highlighting) turns query captures into source ranges.
-- [The road to v1](/docs/v1) explains the engine transition and release gates.
+- [Syntax Highlighting](/docs/syntax-highlighting) and [Code Navigation](/docs/code-navigation) use standalone `HighlightQuery()` and `TagsQuery()`.
+- [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration) covers v1.0 breaking removals and SemVer guarantees.
