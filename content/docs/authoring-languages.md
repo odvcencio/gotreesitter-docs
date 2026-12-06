@@ -108,8 +108,8 @@ must still register a compatible Go external scanner for runtime parsing.
 The older `-js` flag remains a best-effort pure-Go importer. It does not execute
 JavaScript, but it cannot resolve all helpers or `require()` calls.
 
-See the [CLI resolver](https://github.com/odvcencio/gotreesitter/blob/v0.55.1/cmd/grammargen/grammar_js_cli.go),
-the [pure-Go importer](https://github.com/odvcencio/gotreesitter/blob/v0.55.1/grammargen/import_grammarjs.go),
+See the [CLI resolver](https://github.com/odvcencio/gotreesitter/blob/main/cmd/grammargen/grammar_js_cli.go),
+the [pure-Go importer](https://github.com/odvcencio/gotreesitter/blob/main/grammargen/import_grammarjs.go),
 [pull request #520](https://github.com/odvcencio/gotreesitter/pull/520),
 and [runtime diagnostic pull request #537](https://github.com/odvcencio/gotreesitter/pull/537)
 for implementation details.
@@ -442,9 +442,10 @@ Verified against `grammargen/lr.go` and `grammargen/assemble.go`:
   LR0 state budget exceeded (...)`. Use them in CI to catch a grammar change that explodes the
   automaton, rather than discovering it as a multi-minute build.
 - **Parse-action group indexes are `uint16`, and overflow is a hard generation error.**
-  `checkUint16Index` (`grammargen/assemble.go`) guards every `uint16` table slot grammargen
+  `checkUint16Index` (`grammargen/assemble.go`) and the `uint16` bounds checks in
+  `internal/tablebuild` guard every `uint16` table slot grammargen
   writes — parse-action group indices, field-map and supertype-map offsets, reserved-word set IDs,
-  external-lex-state row indices, and parse-table state IDs — and fails generation with the
+  external-lex-state row indices, and parse-table state IDs — and fail generation with the
   grammar name, the field, and the offending count rather than silently wrapping a value and
   corrupting the table. Semantic deduplication in `buildParseTables` keeps even Markdown (50,000+
   productions, 78,000+ raw action groups before dedup) under the 65,535 limit; if your grammar
