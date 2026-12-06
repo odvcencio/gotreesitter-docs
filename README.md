@@ -10,11 +10,9 @@ application-authored JavaScript.
 
 Live site: [gotreesitter.m31labs.dev](https://gotreesitter.m31labs.dev/)
 
-The site documents gotreesitter **v0.59.0**, released on 2026-12-01.
-The site links its displayed parser version to the pinned module build.
-The release catalog includes v0.56.0, v0.57.0, v0.58.0 and v0.59.0, their upgrade notes and their measurement limits. The
-server-rendered [/changelog](https://gotreesitter.m31labs.dev/changelog) route
-turns the source changelog into a searchable release archive with tag, code,
+The site documents gotreesitter **v1.0.0-rc.3** (2026-12-06) alongside the current stable release **v0.59.0** (2026-12-01).
+The playground module pin follows `go.mod`, and the server-rendered [/changelog](https://gotreesitter.m31labs.dev/changelog) route
+turns the full source changelog (through `v1.0.0-rc.1`, `v1.0.0-rc.2`, and `v1.0.0-rc.3`) into a searchable release archive with tag, code,
 pull request, issue, commit, and exact source-line evidence.
 
 ## GopherCon slide deck

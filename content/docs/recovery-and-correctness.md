@@ -5,19 +5,19 @@ nav_group: Internals
 order: 1
 ---
 
-The certified core in v0.59.0 covers all **206 of 206** built-in grammars with
-per-grammar graduation tests against the C reference runtime. Tests cover
-fresh and edited visible trees, recovery, subtree reuse, and 200,000-call
-scanner differential checks for all 118 external scanners. On the recovery
-parity board (`TestParityRecoveryBoard`, [#1857](https://github.com/odvcencio/gotreesitter/pull/1857)),
-`ccore` agrees node for node on **79 of 79** cases (and **79 of 79** `HasError`
-agreement, ratcheted in CI; the legacy production route agrees on 47 of 79), and
-`knownCOracleDifferences` dropped from 20 to 9. [Engine selection](/docs/parser-engines)
-lists the certified modes and qualification scope.
+In `v1.0.0-rc.1`–`rc.3`, `internal/ccore` is the universal parser engine for all **206 of 206**
+built-in grammars, custom blobs, and caller `TokenSource` streams, with per-grammar graduation
+tests against the pinned C tree-sitter runtime (`0.27.1`). Tests verify fresh and edited visible
+trees, subtree-record hashes, parse traces, recovery, included ranges (`206/206`), subtree reuse,
+and 200,000-call `scandiff` checks across all **118** external scanners. On the recovery parity
+board (`TestParityRecoveryBoard`, [#1857](https://github.com/odvcencio/gotreesitter/pull/1857)),
+`internal/ccore` agrees node for node on **79 of 79** cases (and **79 of 79** `HasError`
+agreement, ratcheted in CI). See [Parser Engines and Universal ccore](/docs/parser-engines) for
+the certified capability matrix.
 
-The older recovery-board figures below (39 of 79 cases in the 2026-09-19 run
-against C tree-sitter v0.25.1) are historical legacy-engine records. Each result
-applies to the specified inputs and parser revision.
+Historical legacy-engine figures below (such as the 2026-09-19 legacy board result of 39 of 79
+against C tree-sitter v0.25.1) are preserved for record keeping; the legacy engine was deleted
+in `v1.0.0-rc.1`. Each result applies to its named inputs and parser revision.
 
 ## What error recovery is
 
@@ -108,33 +108,18 @@ against a C oracle built from the exact grammar commits the project pins. When t
 the only specification, replaying its decisions against an instrumented build is one way to
 check a match.
 
-## The election model
+## Universal C-faithful recovery in v1.0
 
-Reproducing C recovery decision-for-decision is expensive to *certify*, so it is enabled per
-language rather than assumed everywhere. A language reaches the C-faithful recovery path only
-when two independent conditions hold, tracked as two flags on the loaded `Language`:
+Before `v1.0.0-rc.1`, the legacy engine gated C-faithful recovery behind per-language election
+flags (`CRecoveryCostCompetitionCapable` and `CRecoveryCostCompetitionEnabledByDefault`, both
+removed in `v1.0.0-rc.1`) and fell back to a simpler panic-mode resync for unelected grammars.
 
-- **Capability** — the grammar's tables actually expose the C recovery surface (RECOVER actions
-  plus the error-state lex mode). This comes from reading the tables; it is metadata, not a
-  promise of correctness.
-- **Default certification** — the project has verified the faithful recovery loop as parity-safe
-  for that language, and marks it on by default.
-
-At runtime the gate additionally revalidates the table shape before engaging. Only when
-capability *and* certification *and* runtime validation all pass does a parse run the C-faithful
-loop; otherwise it falls back.
-
-The tag does not publish a current aggregate election count. Inspect
-`CRecoveryCostCompetitionCapable` and `CRecoveryCostCompetitionEnabledByDefault` on the loaded
-language. Unelected grammars can use the resync fallback, whose error shape can differ from C.
-
-One safety net captures the project's stance. A narrow language-agnostic check guards a specific
-defect class in the port: if the version-competition step ever selects a *clean* final tree whose
-own lineage had discarded recovery-owned content, that result is provably wrong — the C oracle
-never emits a marker-free result from a version that needed recovery. When that exact signal
-fires, the parse re-runs with the resync fallback and adopts its verdict. The guarantee is
-deliberately scoped to "`HasError()` is honest," not "the shape is C-perfect" — and the code
-documents that gap rather than hiding it.
+In `v1.0`, there is no separate election gate and no panic-mode resync engine: **every grammar**
+parsed by `internal/ccore` — all 206 built-in grammars plus custom `LoadLanguage` and
+`grammargen` grammars — executes the full C-faithful error-cost recovery algorithm
+(`handle_error`, `recover`, `condense_stack`, and `error_costs.h` cost competition) directly,
+with the invariant gate enforcing that an `ERROR` root always implies `HasError() == true` and
+that the root covers the full input unless `ParseStoppedEarly()` explains the gap.
 
 ## Published parity evidence
 

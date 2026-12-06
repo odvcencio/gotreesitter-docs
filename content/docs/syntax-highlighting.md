@@ -15,15 +15,33 @@ This is the same query-driven model as upstream tree-sitter's
 [syntax highlighting](https://tree-sitter.github.io/tree-sitter/3-syntax-highlighting.html), with
 one practical packaging difference: upstream distributes highlight queries as
 `queries/highlights.scm` files that a consumer must locate and load, while gotreesitter embeds
-shipped highlight queries in the `grammars` registry. There is no `.scm` file to find, ship, or
-version-match for those queries — `LangEntry.HighlightQuery` is a string on the registry entry.
-The v0.55.1 language guide reports that all 156 shipped highlight queries compile.
+resolved highlight queries both in the aggregate `grammars` registry (`LangEntry.HighlightQuery`)
+and, starting in **`v1.0.0-rc.2`**, directly in every standalone `grammars/<name>` package via
+`HighlightQuery() string` (with **+0 bytes** of binary overhead when uncalled). Since `v0.59.0`,
+`Highlighter` executes directly on `internal/query` over `ccore.NodeReader`, cutting latency by
+**4.04×** geomean and `Highlight` allocations by **6,145×** (`92,172` → `15`,
+[#1863](https://github.com/odvcencio/gotreesitter/pull/1863)).
 
 If you have not met the query language yet, read [Queries](/docs/queries) first — a highlight
 query is an ordinary query whose capture names happen to be style-ish (`@keyword`, `@string`,
 `@function.name`), and everything on that page applies here.
 
-## Quick start
+## Standalone package quick start (`v1.0.0-rc.2+`)
+
+When your binary only needs one language, import its standalone package so you do not link the
+206-language catalog:
+
+```golang
+import (
+	gts "github.com/odvcencio/gotreesitter"
+	golang "github.com/odvcencio/gotreesitter/grammars/go"
+)
+
+lang := golang.Language()
+hl, err := gts.NewHighlighter(lang, golang.HighlightQuery())
+```
+
+## Registry quick start
 
 ```go
 entry := grammars.DetectLanguage("sample.md")

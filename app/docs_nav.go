@@ -47,6 +47,7 @@ var docsNavDotPalette = []string{
 var docsNavDotColors = map[string]string{
 	"introduction":             "c-pink",
 	"getting-started":          "c-yellow",
+	"distribution":             "c-cyan",
 	"syntax-trees-and-nodes":   "c-blue",
 	"tree-cursors":             "c-cyan",
 	"queries":                  "c-violet",
@@ -54,6 +55,7 @@ var docsNavDotColors = map[string]string{
 	"syntax-highlighting":      "c-orange",
 	"code-navigation":          "c-red",
 	"language-injection":       "c-pink",
+	"parser-engines":           "c-blue",
 	"languages":                "c-cyan",
 	"authoring-languages":      "c-violet",
 	"external-scanners":        "c-red",
@@ -64,6 +66,7 @@ var docsNavDotColors = map[string]string{
 	"contributing":             "c-green",
 	"migrating-from-smacker":   "c-yellow",
 	"v1":                       "c-pink",
+	"v1-migration":             "c-red",
 }
 
 type docsNavLink struct {

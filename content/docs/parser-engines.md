@@ -1,79 +1,86 @@
 ---
-title: Parser Engines and Upgrade Guide
-description: How all 206 built-in grammars run on the certified C-faithful core in v0.59.0 and how to compare parser routes before upgrading an editor.
+title: Parser Engines and Universal ccore
+description: How internal/ccore serves all 206 built-in grammars, custom blobs, and caller TokenSource streams in v1.0, and how fail-closed incremental fallback works.
 nav_group: Using the Parser
 order: 9
 ---
 
-The published v0.59.0 module and the playground use the certified defaults
-described here.
+Starting in `v1.0.0-rc.1`, gotreesitter has **one parser engine**: `internal/ccore`, a pure-Go,
+stdlib-only port of the C tree-sitter runtime. Both the frozen compact scheduler (retired in
+`v0.59.0`, [#1858](https://github.com/odvcencio/gotreesitter/pull/1858)) and the legacy Go GLR
+engine (deleted in `v1.0.0-rc.1`, -268k LOC,
+[#1929](https://github.com/odvcencio/gotreesitter/pull/1929)) have been removed.
 
-gotreesitter is a pure-Go tree-sitter runtime. It uses one public parser API for
-the certified C-faithful parser core (`ccore`, verified against the C reference
-runtime) and the legacy GLR fallback engine. No C toolchain or additional
-dependency is needed to use either engine. The frozen compact scheduler was
-retired and removed in v0.59.0 ([#1858](https://github.com/odvcencio/gotreesitter/pull/1858)).
+Every parse call — all **206 of 206** built-in grammars, custom `LoadLanguage` and `grammargen`
+grammars, unregistered custom external scanners, and ordinary caller `TokenSource` streams —
+executes through `internal/ccore`. No C toolchain, no CGo, and no route selection switches are
+needed.
 
-## Which grammars use the certified core?
+## Certified capability matrix (all 206 grammars)
 
-In [v0.59.0](https://github.com/odvcencio/gotreesitter/releases/tag/v0.59.0),
-all **206 of 206** built-in grammars have default certificates (up from 34 in
-v0.58.0, covering 50/50 top-50, 100/100 top-100, and 30/30 Tier 1 grammars).
+Every built-in grammar passed the per-grammar graduation gate against the pinned C tree-sitter
+reference runtime:
 
-| Capability mode | Certified grammars | Behavior when uncovered |
+| Capability mode | Certified grammars | Runtime behavior |
 | --- | ---: | --- |
-| `Fresh`, `Recover`, `Incr` | 206 / 206 | Every built-in grammar parses fresh, recovers from errors, and reuses clean subtrees on `ccore` by default. |
-| `Scanner` | 118 / 118 | Every built-in Go external scanner is registered, bound, and verified against pinned C by 200,000-call `scandiff`. |
-| `Ranges` | 141 / 206 | The remaining 65 grammars fall back to the legacy engine when `SetIncludedRanges` is used. |
-| `ErrReuse` | 163 / 206 | The remaining 43 grammars reparse fresh on edits involving syntax errors. |
-| `Forest` | 11 / 206 | Native ambiguity forest parsing (`arduino`, `awk`, `gitattributes`, `gitignore`, `javascript`, `json5`, `kdl`, `nix`, `prisma`, `squirrel`, `uxntal`); `ParseForestExperimental` stays on the legacy forest engine. |
+| `Fresh`, `Recover`, `Incr`, `Ranges` | **206 / 206** | Every built-in grammar parses fresh, recovers from syntax errors, reuses clean subtrees incrementally, and supports `SetIncludedRanges` on `internal/ccore` (remaining 65 `Ranges` grammars completed in `v1.0.0-rc.1`). |
+| `Scanner` | **118 / 118** | Every built-in Go external scanner is registered, bound via `Register<Name>Support()`, and verified against pinned C by 200,000-call `scandiff` differential checks. |
+| `ErrReuse` | **163 / 206** | Certified error-tree incremental reuse; the other 43 grammars fail closed to a fresh parse on `internal/ccore` when an edit involves syntax errors. |
+| `Forest` | **11 / 206** | Native ambiguity forest parsing (`arduino`, `awk`, `gitattributes`, `gitignore`, `javascript`, `json5`, `kdl`, `nix`, `prisma`, `squirrel`, `uxntal`) handled internally inside `internal/ccore`. |
 
-The [v0.59.0 certificate list](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/testdata/ccore_certificates.json)
-and the CI-checked [grammar status dashboard](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/docs/grammar-dashboard.md)
-record the exact grammar blobs, modes, and shortcuts.
+The [certificate ledger](https://github.com/odvcencio/gotreesitter/blob/main/testdata/ccore_certificates.json)
+and the CI-checked [grammar status dashboard](https://github.com/odvcencio/gotreesitter/blob/main/docs/grammar-dashboard.md)
+record the exact grammar blob hashes, certified modes, and shortcuts.
 
-The `ccore` default also covers registry helpers (`LangEntry.Parse`,
-`ParseContext`, `ParseStrict`, `grammars.ParseFile`, `ParseFilePooled`,
-`LangEntry.NewHighlighter`, and `ParseIncrementalWithTokenSource` with
-registered factories). For `authzed`, `c`, `cpp`, and `java`, certificates carry
-the `table-v1` scan provider so those helpers lex through the grammar's own
-tables and match `Parser.Parse`. `SetParseWorkLimits` (iteration and node
-limits), `SetLogger`, and `SetProgressCallback` run directly on `ccore`. Early
-parse stops return an empty stopped `ERROR` tree with the original
-`ParseStopReason()` instead of falling back to the legacy engine. Only explicit
-opt-outs (`SetAdmissionCandidateRoute(false)`), uncertified included ranges on
-the 65 grammars without `Ranges`, `ParseForestExperimental`, or ordinary
-caller-supplied `TokenSource` implementations use the legacy engine.
+`internal/ccore` also serves every registry helper (`LangEntry.Parse`, `ParseContext`,
+`ParseStrict`, `grammars.ParseFile`, `ParseFilePooled`, `LangEntry.NewHighlighter`, and
+`ParseIncrementalWithTokenSource` with registered factories). For `authzed`, `c`, `cpp`, and
+`java`, certificates carry the `table-v1` scan provider so registry helpers lex with the
+grammar's own tables and match `Parser.Parse`. `SetParseWorkLimits` (`IterationLimit` and
+`NodeLimit`), `SetLogger`, and `SetProgressCallback` run directly on `internal/ccore`. Early
+parse stops return an empty stopped `ERROR` tree (`HasError() == true`,
+`ParseStoppedEarly() == true`, original `ParseStopReason()`).
 
-## Upgrade an editor integration
+## Fail-closed incremental fallback
 
-1. Keep using the same `Parser` or registered grammar entry. For an A/B check,
-   create a second parser with the same grammar and call
-   `SetAdmissionCandidateRoute(false)` on it. The setting applies from that
-   parser's next parse; set it before the first parse so each comparison has
-   its own tree history. The process-wide default
-   (`SetAdmissionCandidateRouteDefault`, `GTS_ADMISSION_CANDIDATE`) remains as a
-   fail-closed compatibility stub and does not move certified grammars off the
-   core.
-2. Pass the exact source for each parse. Record each edit with `Tree.Edit`
-   before reparsing. Release each returned handle, including an unchanged
-   result that uses the old pointer. Certified core trees share no `*Node` with
-   their old tree and carry no recorded edits on the new tree.
-   [Incremental example](/docs/incremental-parsing)
-3. Compare fresh and edited trees on the files and keystrokes your application
-   sees — newly certified grammars now match the C reference runtime where v0.58.0's
-   legacy engine diverged, especially on syntax errors. Review the v0.59.0
-   upgrade notes for Go (`tree-sitter-go` via `internal/tablebuild`), Swift
-   0.7.4 (drops the `"nil"` token in favor of `(nil_literal)` and updates
-   `highlights.scm` captures), Nginx scanner snapshots, and `internal/query`
-   match ordering. Check syntax errors separately from early stops. If a reader
-   must keep an old snapshot while editing, give it its own `Tree.Copy()`.
-4. Measure initial parse and edit latency separately. Use the same grammar
-   revision, input, edit history, and output work for both implementations.
+`ParseIncremental` reuses unchanged subtrees by reference when the grammar, scanner, and old
+tree are certified reuse-safe. When reuse cannot be proven safe, `internal/ccore` falls back
+cleanly to a fresh parse rather than risking tree corruption, and reports the exact reason on
+`IncrementalParseProfile.ReuseUnsupportedReason`:
 
-Graduation checks fresh and edited syntax, scanner behavior, subtree reuse,
-tree ownership, memory, and latency. A certificate records the tested behavior
-of one grammar and does not specify a speed ratio for other files or
-configurations. [Graduation gates](/docs/v1#how-one-language-graduates)
+- Uncertified custom `LoadLanguage` / `grammargen` grammars or modified grammar configurations
+- Unregistered custom external scanners or changed scanner/table bindings
+- Ordinary caller-supplied `TokenSource` streams
+- Explicit `ParseWorkLimits` (`IterationLimit` / `NodeLimit`)
+- UTF-16 old trees, released trees, cross-language trees, or mismatched edit histories
+- Syntax-error edits on the 43 grammars without `ErrReuse`
 
-See [Performance](/docs/performance#certified-core-comparisons) for the fresh-parse, query, Swift, and editor benchmarks.
+## Upgrading an editor integration from v0.59.0 to v1.0
+
+1. **Remove deleted route switches.** `SetAdmissionCandidateRoute`,
+   `ClearAdmissionCandidateRoute`, `SetAdmissionCandidateRouteDefault`,
+   `GTS_ADMISSION_CANDIDATE`, `AdmissionCandidateCounters`, `WithHighlighterAdmissionCandidateRoute`,
+   and `ParseForestExperimental` were removed in `v1.0.0-rc.1`. Delete calls to them — every
+   grammar already runs on `internal/ccore`. See
+   [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration) for the full 580-symbol
+   removal list.
+2. **Follow the edit-before-reparse contract.** Record each edit with `oldTree.Edit(edit)`
+   before calling `parser.ParseIncremental(newSrc, oldTree)`. Compute
+   `DiffChangedRanges(oldTree, newTree)` before releasing `oldTree`, and include
+   `oldTree.ChangedRanges()` when query predicates inspect source text (an edit can keep the
+   syntax shape unchanged). Release every returned handle, including no-edit reparses that return
+   the same pointer. `internal/ccore` trees share no `*Node` headers with their old tree and
+   carry no recorded edits on the new tree.
+3. **Check syntax errors separately from early stops.** Inspect `tree.RootNode().HasError()` for
+   syntax errors and `tree.ParseStoppedEarly()` / `tree.ParseStopReason()` (or use
+   `ParseStrict` / `ParseIncrementalStrict`) for timeouts, cancellation, progress-callback stops,
+   memory budgets, and work limits.
+4. **Verify custom `grammargen` + external scanner grammars.** Because `v1.0` removes the legacy
+   engine's non-C post-reduce lookahead re-lexing, custom `grammargen` grammars whose external
+   tokens overlap in an LALR reduce state should enable `EnableLRSplitting = true` or
+   disambiguate in the scanner.
+
+Graduation checks fresh and edited syntax, scanner behavior, subtree reuse, tree ownership,
+memory, and latency. See [The Road to v1](/docs/v1#how-one-language-graduates) for the
+qualification gate and [Performance](/docs/performance#certified-core-comparisons) for paired
+Go-versus-C benchmarks.

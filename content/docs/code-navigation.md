@@ -45,23 +45,27 @@ whole construct and the span of just the identifier.
 
 ## Where tags queries come from
 
-Here is the part that differs from both upstream and this project's own highlighter, stated
-plainly: **none of the 206 built-in grammars ships a tags query.** Every `LangEntry.TagsQuery`
-field is empty. Reading it directly gets you an empty string and a query-compile error from
-`NewTagger`.
+There are two zero-config ways to get a language's resolved tags query:
 
-The supported path is `grammars.ResolveTagsQuery(entry)`:
+1. **Standalone package `TagsQuery()` (`v1.0.0-rc.3+`, recommended for single-language binaries)**:
+   Every one of the 206 standalone `grammars/<name>` packages exports `TagsQuery() string`,
+   verified 206/206 SHA-256 identical to `grammars.ResolveTagsQuery` with **+0 bytes** of
+   binary-size overhead when uncalled ([#1956](https://github.com/odvcencio/gotreesitter/pull/1956)):
 
-- If the entry has an explicit `TagsQuery` (yours might, through your own `grammars.Register`
-  entry), `ResolveTagsQuery` returns it as-is.
-- Otherwise the query is **inferred**. A catalog of around 40 candidate patterns — the common
-  definition and call shapes across mainstream grammars (`function_declaration`,
-  `method_definition`, `class_declaration`, `call_expression`, `method_invocation`, and similar
-  node types) — is filtered against the grammar's actual node types. The patterns whose node
-  names all exist in the grammar get concatenated into the query. The result is cached per
-  language name.
-- Go gets a hand-tuned override instead of inference, with field-constrained patterns
-  (`name: (identifier)`) that are more precise than the generic shapes.
+   ```golang
+   import (
+   	gts "github.com/odvcencio/gotreesitter"
+   	golang "github.com/odvcencio/gotreesitter/grammars/go"
+   )
+
+   tagger, err := gts.NewTagger(golang.Language(), golang.TagsQuery())
+   ```
+
+2. **Aggregate registry `grammars.ResolveTagsQuery(entry)`**:
+   Built-in `LangEntry.TagsQuery` fields remain empty unless explicitly populated via
+   `grammars.Register`. `ResolveTagsQuery` returns an explicit `TagsQuery` if present, uses
+   hand-tuned overrides where available (such as Go's field-constrained patterns), and otherwise
+   infers and caches a query from candidate patterns matching the grammar's actual node types.
 
 One honest asterisk follows from inference: coverage varies by grammar. A language whose grammar
 uses the common node-type vocabulary gets a useful query for free. A grammar with idiosyncratic
@@ -145,10 +149,16 @@ unknown languages and shapes instead of guessing, and they are not query-configu
 them in batch-indexing tools where you want the cheap 90%, and reach for the `Tagger` when you
 want control over what counts as a symbol.
 
-## Reuse fact storage in v0.54.0
+## Zero-`*Node`-header fast paths and `FactProgram`
+
+In `v1.0.0-rc.1`, `FactProgram`, `ExtractCodeUnderstanding`, `ExtractDefinitionSpans`,
+`ExtractCalls`, `ExtractHeritage`, `EnclosingDefinition`, `ExtractImports`, `Tagger.TagTree`,
+and `Outliner.OutlineTree` traverse parsed `internal/ccore` trees directly through
+`ccore.NodeReader` without interning public `*Node` wrapper headers, cutting geomean latency by
+**45%** and `FactProgramGo` by **78%** ([#1936](https://github.com/odvcencio/gotreesitter/pull/1936)).
 
 `FactProgram` extracts definitions, calls, heritage, and imports in one tree traversal.
-The new `ExtractInto(tree, dst)` method replaces the destination contents and reuses its slices.
+`ExtractInto(tree, dst)` replaces the destination contents and reuses its slices:
 
 ```go
 program, err := gts.NewFactProgram(lang, gts.FactAll)

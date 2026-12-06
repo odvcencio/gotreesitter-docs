@@ -3,9 +3,233 @@
 All notable changes to this project are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
-for tags and release notes while still in `0.x`.
+for tags and release notes. See [docs/versioning.md](docs/versioning.md) for the
+`v1.x` compatibility policy, grammar update policy, and independent grammar-blob
+versioning.
 
 ## [Unreleased]
+
+## [1.0.0-rc.3] - 2026-12-06
+
+### Highlights
+
+- **Persistent `gotreesitter serve` worker & cross-platform packaging**: A
+  long-lived NDJSON stdio worker (`serve` protocol v1) keeps incremental parse
+  trees across edits and powers 6-platform npm (`@m31labs/gotreesitter`),
+  8-target PyPI wheels (`gotreesitter`), the Rust `gotreesitter-cli` crate,
+  prebuilt browser WASM (`@m31labs/gotreesitter-wasm`), WASI, Homebrew, Scoop,
+  Nix, Docker (`FROM scratch`), shell/PowerShell installers, and a reusable
+  GitHub Action ([#1953](https://github.com/odvcencio/gotreesitter/pull/1953),
+  [#1955](https://github.com/odvcencio/gotreesitter/pull/1955),
+  [#1958](https://github.com/odvcencio/gotreesitter/pull/1958),
+  [#1959](https://github.com/odvcencio/gotreesitter/pull/1959),
+  [#1960](https://github.com/odvcencio/gotreesitter/pull/1960)).
+- **Standalone `TagsQuery()` across all 206 grammar packages & custom-blob CLI
+  tooling**: Every `grammars/<name>` package now exports `TagsQuery() string`
+  with **+0 bytes** of binary overhead when uncalled; `cmd/tsquery` and
+  `cmd/gotreesitter` (`parse`, `query`, `grep`) accept `-blob <path>` for
+  external `.bin` grammars ([#1952](https://github.com/odvcencio/gotreesitter/pull/1952),
+  [#1953](https://github.com/odvcencio/gotreesitter/pull/1953),
+  [#1956](https://github.com/odvcencio/gotreesitter/pull/1956)).
+- **Batch queries & allocation hardening**: `gotreesitter query -batch` shares
+  one parser and query across documents, first-query setup hashes grammars in
+  batches, and the Racket scanner stays within its allocation budget on the
+  nightly regression witness ([#1949](https://github.com/odvcencio/gotreesitter/pull/1949)).
+
+### Added
+
+- `gotreesitter serve`: persistent NDJSON stdio worker implementing
+  [serve protocol v1](cmd/gotreesitter/serve-protocol.md) (`ping`, `languages`,
+  `open`, `edit`, `close`, `parse`, `query`, `grep`, `highlight`, `tags`,
+  `outline`, `shutdown`) with cached incremental trees per document ID and
+  `-blob <path>` support ([#1953](https://github.com/odvcencio/gotreesitter/pull/1953)).
+- `gotreesitter parse`, `query`, and `grep` accept `-blob <path>` for custom
+  compiled `.bin` grammar blobs; `gotreesitter grep` supports recursive
+  directory traversal (skipping `.git`, `node_modules`, `vendor`, and binary
+  files) and `-json` NDJSON match output
+  ([#1953](https://github.com/odvcencio/gotreesitter/pull/1953)).
+- `gotreesitter query -batch` reuses a parser and query across documents.
+  It reads JSON strings from stdin and writes one JSON result per document
+  in input order. The Node and Python batch clients use
+  [batch query protocol v1](npm/batch-protocol.md)
+  ([#1949](https://github.com/odvcencio/gotreesitter/pull/1949)).
+- `cmd/tsquery` now supports custom grammars outside the built-in registry via
+  `-blob <path>` (validating queries against a compiled `.bin` grammar blob
+  loaded with `gotreesitter.LoadLanguage`) and `-no-validate` (explicitly
+  skipping grammar validation when no blob is on disk). Pass exactly one of
+  `-lang`, `-blob`, or `-no-validate`
+  ([#1951](https://github.com/odvcencio/gotreesitter/issues/1951),
+  [#1952](https://github.com/odvcencio/gotreesitter/pull/1952)).
+- Standalone `TagsQuery() string` exported from all 206 `grammars/<name>`
+  packages via `cmd/gen_grammar_packages`, matching
+  `grammars.ResolveTagsQuery` 206/206 without importing the full `grammars`
+  catalog ([#1956](https://github.com/odvcencio/gotreesitter/pull/1956)).
+- Prebuilt browser WebAssembly npm packaging (`@m31labs/gotreesitter-wasm`,
+  plus optional `@m31labs/gotreesitter-grammars`) under `wasm/npm/` with typed
+  ESM/TypeScript helpers (`init`, `loadLanguage`, `parse`, `query`, `highlight`,
+  `tags`) ([#1955](https://github.com/odvcencio/gotreesitter/pull/1955)).
+- Multi-platform packaging and distribution infrastructure:
+  - 6-platform npm package (`@m31labs/gotreesitter` with persistent `Client`,
+    ESM/CJS entrypoints, and TypeScript declarations) under `npm/`,
+  - 8-target PyPI platform wheel builder (`python/pack_wheels.py`) and updated
+    `gotreesitter` Python client (`Client` persistent worker + one-shot helpers)
+    under `python/`,
+  - Rust `gotreesitter-cli` crate under `rust/` with persistent `Client::serve()`
+    / `Session`, `Client::from_env()`, and full `serve` v1 method coverage,
+  - Release asset packager (`scripts/pack_release_assets.mjs`) emitting 6 native
+    CLI bundles, `wasip1/wasm`, `SHA256SUMS`, Homebrew formula (`gotreesitter.rb`),
+    and Scoop manifest (`gotreesitter.json`), wired into
+    `.github/workflows/package-artifacts.yml`,
+  - Shell installer (`scripts/install.sh`), PowerShell installer
+    (`scripts/install.ps1`), offline `FROM scratch` `Dockerfile`, offline
+    `flake.nix`, reusable `.github/actions/setup-gotreesitter/action.yml`, and
+    [docs/distribution.md](docs/distribution.md)
+    ([#1958](https://github.com/odvcencio/gotreesitter/pull/1958),
+    [#1959](https://github.com/odvcencio/gotreesitter/pull/1959),
+    [#1960](https://github.com/odvcencio/gotreesitter/pull/1960)).
+
+### Changed
+
+- Reduce first-query setup work by batching grammar hashing and reusing
+  storage for equivalent parser states
+  ([#1949](https://github.com/odvcencio/gotreesitter/pull/1949)).
+
+### Fixed
+
+- The Racket scanner compares here-string terminators without allocating
+  storage for whole lines, keeping the nightly witness within its parser
+  allocation budget ([#1949](https://github.com/odvcencio/gotreesitter/pull/1949)).
+- CLI commands report early parse stops as failures. The query, highlight,
+  tags, outline, and grep commands reject partial results. Grep rewrites
+  validate the rewritten input before writing it, and corpus checks report
+  early parse stops as failures ([#1949](https://github.com/odvcencio/gotreesitter/pull/1949)).
+
+## [1.0.0-rc.2] - 2026-12-03
+
+### Highlights
+
+- **Standalone `HighlightQuery()` across all 206 grammar packages**: Every
+  standalone `grammars/<name>` package now exports `HighlightQuery() string`
+  returning its resolved built-in highlight query (including `.scm` overrides
+  and query inheritance) without importing the aggregate `grammars` catalog,
+  with **+0 bytes** of binary-size overhead when uncalled ([#1947](https://github.com/odvcencio/gotreesitter/pull/1947)).
+
+### Added
+
+- Exported `HighlightQuery() string` from all 206 generated standalone
+  `grammars/<name>` packages, returning the resolved built-in highlight query
+  (including `.scm` overrides and inheritance) without importing the aggregate
+  `grammars` catalog or adding binary size when unused ([#1947](https://github.com/odvcencio/gotreesitter/pull/1947)).
+
+## [1.0.0-rc.1] - 2026-12-03
+
+### Highlights
+
+- **Universal `internal/ccore` engine and legacy engine removal**: Deleted the
+  legacy parser engine (-268k LOC, [#1929](https://github.com/odvcencio/gotreesitter/pull/1929)), unified `Node`, `Tree`,
+  `TreeCursor`, and `Query` exclusively on `internal/ccore` and `internal/query`
+  ([#1933](https://github.com/odvcencio/gotreesitter/pull/1933), [#1934](https://github.com/odvcencio/gotreesitter/pull/1934)), certified **206/206** built-in grammars for
+  included-range parsing (`Ranges`, [#1920](https://github.com/odvcencio/gotreesitter/pull/1920), [#1921](https://github.com/odvcencio/gotreesitter/pull/1921), [#1926](https://github.com/odvcencio/gotreesitter/pull/1926)), and routed
+  custom `LoadLanguage` / `grammargen` grammars and caller `TokenSource` streams
+  through `internal/ccore` by default ([#1924](https://github.com/odvcencio/gotreesitter/pull/1924), [#1927](https://github.com/odvcencio/gotreesitter/pull/1927)).
+- **Zero-`*Node`-header consumer fast paths & package layout cleanup**: Added
+  `ccore.NodeReader` fast paths for `facts`, `understanding`, `imports`,
+  `tagger`, and `outliner`, cutting geomean latency by **45%** and
+  `FactProgramGo` by **78%** ([#1936](https://github.com/odvcencio/gotreesitter/pull/1936)); extracted pure-stdlib
+  `internal/scanner` ([#1935](https://github.com/odvcencio/gotreesitter/pull/1935)) and `internal/engine` with a deterministic
+  `cmd/facadegen` root facade, shrinking the root package from **449** to **16**
+  Go files ([#1937](https://github.com/odvcencio/gotreesitter/pull/1937)).
+- **TinyGo WASM, JS/TS/TSX grammar ownership, and zero W5 exemptions**: Fixed
+  TinyGo `-scheduler=none` compatibility (819 KiB WASM build, [#1919](https://github.com/odvcencio/gotreesitter/pull/1919)), moved
+  `javascript`, `typescript`, and `tsx` to canonical `grammargen` ownership with
+  ES2018 tagged template literal support (fixing [#1669](https://github.com/odvcencio/gotreesitter/issues/1669), [#1923](https://github.com/odvcencio/gotreesitter/pull/1923)), and
+  retired all 6 W5 `typescript/1MB` editor-latency work exemptions ([#1940](https://github.com/odvcencio/gotreesitter/pull/1940)).
+
+### Upgrade notes
+
+- **Breaking API removals for v1.0**: Removing the legacy engine, legacy query
+  matchers, and pre-facade internals removed deprecated and internal root
+  declarations/fields and 3 legacy build tags. See
+  [docs/v1-migration.md](docs/v1-migration.md) for the complete `v0.59.0 -> v1.0.0-rc.1`
+  inventory, before/after migration examples, and fail-closed incremental
+  fallback behavior.
+- **v1.x compatibility and grammar format contracts**: See
+  [docs/versioning.md](docs/versioning.md) for the `v1.x` Go module SemVer and
+  grammar-update policy, and [docs/grammar-format-v1.md](docs/grammar-format-v1.md)
+  for the standalone Grammar Format v1 wire specification.
+
+### Added
+
+- Governed `release-candidate` and `planned-major` release routes in
+  `cmd/releasegate`, `.github/policy/release.arb`, and
+  `.github/workflows/release.yml`, with `--prerelease` verification and safe
+  partial-publication recovery when an existing annotated tag peels to the exact
+  candidate commit.
+- Published [docs/v1-migration.md](docs/v1-migration.md),
+  [docs/versioning.md](docs/versioning.md), and
+  [docs/grammar-format-v1.md](docs/grammar-format-v1.md) ([#1940](https://github.com/odvcencio/gotreesitter/pull/1940)).
+- Certified included-range parsing (`Ranges`) for the remaining 65 grammars to
+  reach **206/206** ([#1920](https://github.com/odvcencio/gotreesitter/pull/1920), [#1921](https://github.com/odvcencio/gotreesitter/pull/1921), [#1926](https://github.com/odvcencio/gotreesitter/pull/1926)).
+- Zero-`*Node`-header `ccore.NodeReader` fast paths across `facts`,
+  `understanding`, `imports`, `tagger`, and `outliner` ([#1936](https://github.com/odvcencio/gotreesitter/pull/1936)).
+
+### Changed
+
+- Deleted the legacy parser engine and made `internal/ccore` the universal
+  parser runtime for all built-in grammars, custom `LoadLanguage` / `grammargen`
+  grammars, unregistered scanners, and caller `TokenSource` streams ([#1924](https://github.com/odvcencio/gotreesitter/pull/1924),
+  [#1927](https://github.com/odvcencio/gotreesitter/pull/1927), [#1929](https://github.com/odvcencio/gotreesitter/pull/1929), [#1932](https://github.com/odvcencio/gotreesitter/pull/1932)).
+- Unified `Node`, `Tree`, `TreeCursor`, and `Query` exclusively on
+  `internal/ccore` and `internal/query`, removing the legacy slab converter and
+  legacy query matchers ([#1933](https://github.com/odvcencio/gotreesitter/pull/1933), [#1934](https://github.com/odvcencio/gotreesitter/pull/1934)).
+- Extracted pure-stdlib `internal/scanner` (removing scanner `go:linkname`
+  directives, [#1935](https://github.com/odvcencio/gotreesitter/pull/1935)) and `internal/engine` behind a 16-file deterministic
+  root facade generated by `cmd/facadegen` ([#1937](https://github.com/odvcencio/gotreesitter/pull/1937)).
+- Collapsed 44 dual-mode external scanners to C-faithful implementations
+  ([#1931](https://github.com/odvcencio/gotreesitter/pull/1931)), moved `AmbiguityProfile` to `internal/diag` ([#1928](https://github.com/odvcencio/gotreesitter/pull/1928)), and
+  relocated remaining black-box tests and benchmarks to `roottest` ([#1930](https://github.com/odvcencio/gotreesitter/pull/1930)).
+- Moved `javascript`, `typescript`, and `tsx` to in-repo `grammargen` ownership
+  with ES2018 tagged template literal support ([#1923](https://github.com/odvcencio/gotreesitter/pull/1923)).
+- Moved runtime support registration for all 196 built-in grammars with
+  runtime support (out of 206 total; the remaining 10 such as `go` and `jq`
+  need only their blob) — external scanners, scanner specs, scan modes,
+  exact-lexer tables, external lex-state tables, reserved-word tables, and
+  token-source factories — out of `grammars/runtime` `init` functions into
+  `sync.Once`-guarded `grammarruntime.Register<Name>Support()` helpers called
+  by standalone `grammars/<name>` packages and the aggregate `grammars`
+  package. Standalone `grammars/go` binaries now drop from **8.71 MiB** to
+  **4.46 MiB** (-48.8%) and link zero unrelated grammars' scanners, generated
+  tables, or token-source factories without `-tags grammar_subset` (follow-up
+  to [#1939](https://github.com/odvcencio/gotreesitter/pull/1939)).
+- Retired all 6 W5 `typescript/1MB` work exemptions and expanded cross-platform
+  native and `wasip1/wazero` smoke coverage ([#1940](https://github.com/odvcencio/gotreesitter/pull/1940)).
+
+### Fixed
+
+- A program no longer panics at startup with `scanmode: RegisterScanner(...)
+  after binding started` when one of its packages parses during init before Go
+  initializes another standalone grammar package, which registers its scan
+  mode from init since [#1944](https://github.com/odvcencio/gotreesitter/pull/1944).
+  `scanmode` now rejects a registration only for a scanner type that a parse
+  has already used, so `grammarruntime.Register<Name>Support` also works after
+  a program has parsed other grammars ([#1945](https://github.com/odvcencio/gotreesitter/pull/1945)).
+- A program that imports only standalone grammar packages (`grammars/go`,
+  `grammars/python`, and so on) no longer links the `caddy`, `disassembly`, or
+  `nim` scanner, its spec and scan mode, or their generated lex tables, all
+  derived from GPL-3.0 or MPL-2.0 grammars. They register in
+  `grammarruntime.Register<Name>Support`, which the aggregate `grammars`
+  package and each of those grammars' own packages call, instead of from
+  `grammars/runtime` `init` functions; programs that import the aggregate
+  package see no change. A program that loads one of these grammars' blobs
+  itself with `grammarruntime.LoadLanguage` must call that grammar's
+  `Register<Name>Support` first. Under `-tags gotreesitter_no_copyleft`, their
+  generated lex tables now drop out of the binary too ([#1939](https://github.com/odvcencio/gotreesitter/pull/1939)).
+- Fixed included-range balancing, zero-keyword capture handling, and UTF-8 reset
+  in `internal/ccore` ([#1925](https://github.com/odvcencio/gotreesitter/pull/1925)).
+- Avoided goroutines and timers under TinyGo `-scheduler=none` ([#1919](https://github.com/odvcencio/gotreesitter/pull/1919)).
+- Fixed a Windows timer-granularity flake in
+  `TestIssue454CParseIncrementalMatchesProfiledOnBudgetFullRetry` when sub-millisecond
+  parses round to `0s`.
 
 ## [0.59.0] - 2026-12-01
 
@@ -2805,7 +3029,10 @@ focused on current releases:
 - [v0.24.1 – v0.44.0](docs/changelog/archive-2.md)
 - [v0.1.0 – v0.24.0](docs/changelog/archive-3.md)
 
-[Unreleased]: https://github.com/odvcencio/gotreesitter/compare/v0.59.0...HEAD
+[Unreleased]: https://github.com/odvcencio/gotreesitter/compare/v1.0.0-rc.3...HEAD
+[1.0.0-rc.3]: https://github.com/odvcencio/gotreesitter/compare/v1.0.0-rc.2...v1.0.0-rc.3
+[1.0.0-rc.2]: https://github.com/odvcencio/gotreesitter/compare/v1.0.0-rc.1...v1.0.0-rc.2
+[1.0.0-rc.1]: https://github.com/odvcencio/gotreesitter/compare/v0.59.0...v1.0.0-rc.1
 [0.59.0]: https://github.com/odvcencio/gotreesitter/compare/v0.58.0...v0.59.0
 [0.58.0]: https://github.com/odvcencio/gotreesitter/compare/v0.57.0...v0.58.0
 [0.57.0]: https://github.com/odvcencio/gotreesitter/compare/v0.56.0...v0.57.0

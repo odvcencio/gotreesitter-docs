@@ -87,7 +87,7 @@ no-ops. Keep your externals list this honest.
 
 ### The interface
 
-From `language.go`:
+From `internal/scanner` (re-exported on the root `gotreesitter` package):
 
 ```go
 type ExternalScanner interface {
@@ -99,20 +99,19 @@ type ExternalScanner interface {
 }
 ```
 
-Here is the lifecycle, as the runtime actually drives it (`parser_dfa_token_source.go`):
+Here is the lifecycle as `internal/ccore` drives it:
 
-- The runtime calls `Create` when it initializes a token source for a parse; the returned payload
-  is passed to every other method. Use a pointer to a concrete struct; scanners conventionally
-  panic on a wrong payload type.
-- The runtime calls `Destroy` when it closes or resets the token source.
+- The runtime calls `Create` when it initializes a parser binding for a parse; the returned
+  payload is passed to every other method. Use a pointer to a concrete struct; scanners
+  conventionally panic on a wrong payload type.
+- The runtime calls `Destroy` when it tears down or resets the scanner instance.
 - `Serialize(payload, buf) int` writes scanner state into `buf` and returns the byte count. The
-  runtime hands you a 4096-byte buffer (`externalScannerSerializationBufferSize`) — larger than
-  C's 1024 — and snapshots state around retries and, when checkpoints are enabled, **after
-  external tokens**. Keep `Serialize` allocation-free and cheap. `Deserialize` restores from a
-  snapshot, which may be empty; treat an empty snapshot as a reset to initial state.
+  runtime hands you a 4096-byte buffer and snapshots state around retries and after external
+  tokens. Keep `Serialize` allocation-free and cheap. `Deserialize` restores from a snapshot,
+  which may be empty; treat an empty snapshot as a reset to initial state.
 - `Scan` returns true if it recognized a token. On true, the runtime reads the result from the
-  lexer (symbol + span). On false, the runtime discards position effects (it does not discard
-  state effects — see `FailurePreservingExternalScanner` below).
+  lexer (symbol + span). On false, the runtime discards cursor effects and restores scanner
+  state from the prior checkpoint.
 
 ### The dual numbering contract (differs from C!)
 
@@ -204,10 +203,6 @@ func (s *PawnScanner) Create() any                           { return nil }
 func (s *PawnScanner) Destroy(any)                           {}
 func (s *PawnScanner) Serialize(payload any, buf []byte) int { return 0 }
 func (s *PawnScanner) Deserialize(payload any, buf []byte)   {}
-
-// Stateless scanners can safely opt into both fast paths.
-func (s *PawnScanner) SupportsIncrementalReuse() bool    { return true }
-func (s *PawnScanner) PreservesStateOnScanFailure() bool { return true }
 
 func (s *PawnScanner) Scan(payload any, lx *gts.ExternalLexer, valid []bool) bool {
 	if valid[tokCallbackSignatureStart] && scanCallbackSignatureStart(lx) {
@@ -329,54 +324,41 @@ need to move a scanner between two Languages with different symbol numbering, us
 remapper: `gotreesitter.AdaptExternalScannerByExternalOrder(sourceLang, targetLang)
 (ExternalScanner, bool)`. See [Languages](/docs/languages) for the rest of the registry surface.
 
-### Optional capability interfaces
+### Legacy hint interfaces removed in v1.0
 
-- `IncrementalReuseExternalScanner` (`SupportsIncrementalReuse() bool`): declare true only if
-  reusing subtrees across edits is safe for your state. Stateless scanners: yes. Python-style
-  indent stacks deliberately leave this unimplemented, so edits force a conservative reparse.
-- `StatelessExternalScanner` (`ExternalScannerIsStateless() bool`): declare true only after you
-  prove that `Scan` depends on local lookahead and valid symbols only. Do not declare it when
-  `Scan` reads `Previous()` or other cross-token history.
-- `FailurePreservingExternalScanner` (`PreservesStateOnScanFailure() bool`): declare true if `Scan`
-  returning false never mutated the payload — this lets the runtime skip defensive state
-  snapshots on the hot path.
+Prior to `v1.0.0-rc.1`, the legacy engine inspected optional hint interfaces such as
+`IncrementalReuseExternalScanner`, `StatelessExternalScanner`, `CheckpointedExternalScanner`,
+and `FailurePreservingExternalScanner`. All of those legacy hint interfaces were **removed in
+`v1.0.0-rc.1`** (see [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration)). Implement
+only the five-method `gotreesitter.ExternalScanner` interface (`Create`, `Destroy`, `Serialize`,
+`Deserialize`, `Scan`).
+
+> [!IMPORTANT] Custom `grammargen` grammars & C-faithful lookahead
+> Under `internal/ccore` (and C tree-sitter), a lookahead token produced by `Scan` is kept
+> across parser reductions rather than re-lexed in the post-reduce state. If a custom
+> `grammargen` grammar merges two mutually exclusive external tokens into one LALR reduce-only
+> state, enable LR(1) state splitting (`g.EnableLRSplitting = true`) or disambiguate them in
+> `Scan` and rebuild the blob.
 
 ### Markdown scanner certification matrix
 
-In v0.59.0, all **118** built-in external scanners — including both `markdown`
-([#1783](https://github.com/odvcencio/gotreesitter/pull/1783)) and `markdown_inline`
-([#1886](https://github.com/odvcencio/gotreesitter/pull/1886)) — are registered,
-verified by 200,000-call `scandiff` against pinned C, and certified for incremental
-reuse on `internal/ccore` by default.
+In `v1.0.0-rc.1`–`rc.3` (and `v0.59.0`), all **118** built-in external scanners — including
+both `markdown` ([#1783](https://github.com/odvcencio/gotreesitter/pull/1783)) and
+`markdown_inline` ([#1886](https://github.com/odvcencio/gotreesitter/pull/1886)) — are
+registered via `Register<Name>Support()`, verified by 200,000-call `scandiff` against pinned C,
+and certified for incremental reuse on `internal/ccore`.
 
-On the historical legacy-engine route (documented below from v0.55.1),
-[PR #455](https://github.com/odvcencio/gotreesitter/pull/455) certified only
-the block-level `markdown` scanner. Its
-[merge commit `91a5dccc`](https://github.com/odvcencio/gotreesitter/commit/91a5dccc01904dd18d75d7ea84b3a01a67b356c2)
-records the proof.
+Historical note (retired legacy engine, `v0.55.1`):
+[PR #455](https://github.com/odvcencio/gotreesitter/pull/455) originally certified only
+the block-level `markdown` scanner (`91a5dccc`), while `markdown_inline` fell back to full
+parses on edited inputs:
 
-The `markdown` scanner-dependent route records scanner checkpoints. A changed
-edit can enter old-tree reuse only for a clean old tree. The normal dirty-span,
-fragility, byte-equality, parser-state, and scanner-boundary gates still apply.
-
-The proof compares each incremental tree with a fresh production parse. It
-covers insert, delete, and changed-length replace edits at the start, middle,
-and end of 8 KiB clean documents. It also requires 25% reused bytes for a
-middle replace in a 256 KiB document. It does not promise O(edit) time.
-
-The `markdown_inline` scanner remains uncertified in v0.55.1. The
-same-width token-invariant shortcut uses authenticated lexical dependency proofs,
-but the shortcut does not cover `markdown_inline`. Its changed edits use the production
-full-parse fallback. The Markdown proof does not apply to `markdown_inline` or
-error-bearing old Markdown trees.
-
-| Language | Changed-edit contract |
+| Language | Historical v0.55.1 legacy-engine contract |
 |---|---|
 | `markdown` | Certified checkpointed reuse for clean old trees. |
 | `markdown_inline` | Fallback (uncertified) for edited parses. |
 
-Ordinary certified subtree reuse and no-edit reuse remain available.
-The restored shortcut does not certify any additional scanner for general reuse.
+On `v1.0`, both `markdown` and `markdown_inline` parse and reuse subtrees on `internal/ccore`.
 
 ## Hard-learned behavioral contracts
 

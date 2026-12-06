@@ -202,16 +202,17 @@ q, _ := gts.NewQuery(`
 `, lang)
 _ = q
 ```
-`#set!` attaches pattern metadata, read with `QueryMatch.SetValues(q, key)`.
-`#offset!` applies row and column offsets to capture ranges. In v0.54.0,
+`#set!` attaches pattern metadata, read with `QueryMatch.SetValues(q, key)` (since `v0.59.0`,
+when `#set!` sets a key more than once in a pattern, `SetValues` returns the last value).
+`#offset!` applies row and column offsets to capture ranges:
 `QueryCapture.ByteRange()`, `PointRange()`, and `Range()` return the effective range.
 `Text(source)` respects the offset and any `#strip!` text override. The captured `Node`
 keeps its original range. Use capture accessors when you consume an offset capture.
 
 `#select-adjacent!` filters captures by adjacency. `#strip!` removes a regular-expression
-match from returned text. See the
-[tagged capture API](https://github.com/odvcencio/gotreesitter/blob/v0.55.1/query.go)
-and [offset implementation](https://github.com/odvcencio/gotreesitter/blob/v0.55.1/query_offset.go).
+match from returned text. All public `Query`, `QueryCursor`, and `Highlighter` calls run
+through unified `internal/query` over `ccore.NodeReader` (**4.04×** geomean speedup over the
+retired legacy matcher, with batched first-query grammar hashing in `v1.0.0-rc.3`).
 
 ## Running a query
 
@@ -247,9 +248,30 @@ with multi-pattern queries and `q.PredicatesForPattern(idx)`) and `Captures []Qu
 each `QueryCapture` has `Name`, `Node *gts.Node`, and a `Text(source []byte) string` method that
 respects offset ranges and any `#strip!` override.
 
-If you keep queries in `.scm` files, `cmd/tsquery` generates a typed Go wrapper from one
-(`tsquery -input FILE.scm -lang LANG -output FILE.go -package PKG`). Use it as a code generator
-for embedding a query as compiled Go source, not as a query runner.
+## Typed query codegen (`cmd/tsquery`) and CLI batch queries
+
+If you keep queries in `.scm` files, `cmd/tsquery` generates a typed Go wrapper with structs
+and match helpers so your application embeds compiled query logic instead of parsing `.scm`
+strings at startup. Starting in **`v1.0.0-rc.3`**
+([#1951](https://github.com/odvcencio/gotreesitter/issues/1951),
+[#1952](https://github.com/odvcencio/gotreesitter/pull/1952)), `tsquery` supports both built-in
+and custom out-of-tree grammars — pass **exactly one** of `-lang`, `-blob`, or `-no-validate`:
+
+```sh
+# Built-in registry grammar (validated against the built-in Go grammar)
+tsquery -input queries/funcs.scm -lang go -output funcs_query.go -package mypkg
+
+# Custom out-of-tree grammar blob (validated via gotreesitter.LoadLanguage)
+tsquery -input queries/rules.scm -blob ./my_dsl.bin -output rules_query.go -package mypkg
+
+# Explicitly skip grammar validation when no .bin blob is on disk
+tsquery -input queries/rules.scm -no-validate -output rules_query.go -package mypkg
+```
+
+To execute a query over many documents from the CLI or another language without paying startup
+and query-compilation cost per file, use **`gotreesitter query -batch`** (reads JSON source
+strings on stdin and writes one JSON result per document in input order) or the persistent
+**`gotreesitter serve`** worker — see [CLI, Serve Protocol & Distribution](/docs/distribution).
 
 ## Compile-checked example
 

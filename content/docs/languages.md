@@ -13,8 +13,30 @@ the 206 grammars gotreesitter ships.
 
 ## Loading a built-in language
 
-Every embedded grammar has a matching `XLanguage() *gotreesitter.Language` function in the
-`grammars` package — `GoLanguage()`, `PythonLanguage()`, `RustLanguage()`, and so on for all 206:
+You have two ways to import a built-in grammar:
+
+1. **Standalone single-language package (`grammars/<name>`, recommended for small binaries)**:
+   Every one of the 206 grammars ships as its own package exporting `Language()`,
+   `HighlightQuery()` (`v1.0.0-rc.2`), and `TagsQuery()` (`v1.0.0-rc.3`). Because `v1.0`
+   registers scanner and table support lazily via `Register<Name>Support()`, a standalone
+   `grammars/go` binary drops from **8.71 MiB** to **4.46 MiB** (**-48.8%**), links zero
+   unrelated scanners or copyleft grammars, and adds **+0 bytes** for uncalled query helpers:
+
+   ```golang
+   import (
+   	gts "github.com/odvcencio/gotreesitter"
+   	golang "github.com/odvcencio/gotreesitter/grammars/go"
+   )
+
+   lang := golang.Language()
+   hl, _ := gts.NewHighlighter(lang, golang.HighlightQuery())
+   tg, _ := gts.NewTagger(lang, golang.TagsQuery())
+   ```
+
+2. **Full aggregate catalog (`grammars`)**: Every embedded grammar also has a matching
+   `XLanguage() *gotreesitter.Language` function in the `grammars` package — `GoLanguage()`,
+   `PythonLanguage()`, `RustLanguage()`, and so on for all 206 (or 202 permissive-only grammars
+   with `-tags gotreesitter_no_copyleft`, excluding `caddy`, `disassembly`, `jq`, and `nim`):
 
 ```go
 import (
@@ -172,31 +194,38 @@ In practice you rarely thread `lang` by hand past the initial parse: `tree.Langu
 same `*Language` the tree was parsed with, so `root.Type(tree.Language())` works from any node
 descended from that tree, with no need to keep your own reference around.
 
-## Recovery election isn't a `LangEntry` field — check the `Language`
+## Inspecting grammar format metadata and content identity
 
-[Recovery and Correctness](/docs/recovery-and-correctness) covers gotreesitter's C-faithful
-recovery election model in full: a language only gets the C-faithful recovery path once it is
-both capability-checked and explicitly certified. That status is **not** exposed on `LangEntry` —
-there is no `Elected bool` you can read off `AllLanguages()`. It lives on the loaded `*Language`
-itself, as `CRecoveryCostCompetitionCapable` and `CRecoveryCostCompetitionEnabledByDefault`:
+Every built-in grammar runs C-faithful recovery and parsing universally on `internal/ccore` in
+`v1.0` (the legacy `CRecoveryCostCompetitionCapable` and
+`CRecoveryCostCompetitionEnabledByDefault` fields were removed in `v1.0.0-rc.1`). To pin or
+audit exact grammar tables across upgrades, inspect `lang.Version()`, `lang.BlobInfo()`, and
+`lang.GrammarBlobSHA256()` directly on the loaded `*Language`:
 
 ```go
 entry := grammars.DetectLanguageByName("rust")
 lang := entry.Language()
-fmt.Println(lang.CRecoveryCostCompetitionEnabledByDefault) // true: rust is elected
+info := lang.BlobInfo()
+sum, ok := lang.GrammarBlobSHA256()
+fmt.Printf("abi=%d header=%v schema=%d minRuntime=%d hasSum=%v sha256=%x\n",
+	lang.Version(), info.HasHeader, info.SchemaVersion, info.MinRuntimeVersion, ok, sum)
 ```
 
-Inspect these flags on each loaded language. This page does not claim a current aggregate
-recovery-election count. Certification is specific to the grammar and tested inputs.
+See [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration) for the full Grammar
+Format v1 specification and pinning contract.
 
 ## The full catalog
 
-The [v0.59.0 language guide](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/docs/languages.md)
-reports 206 registry grammars (all 206 certified on `ccore`: 24 repository-owned via
-`grammargen` / `internal/tablebuild` and 182 mirrored via `ts2go`) and 118 bound external
-scanners. Four languages also register legacy token-source factories (`authzed`, `c`, `cpp`,
-and `java`); on v0.59.0 their registry helpers route through `ccore` using the `table-v1`
-scan provider by default. Build tags can change the registry. Inspect `AllLanguages` for your build.
+The [language guide](https://github.com/odvcencio/gotreesitter/blob/main/docs/languages.md)
+and [grammar status dashboard](https://github.com/odvcencio/gotreesitter/blob/main/docs/grammar-dashboard.md)
+track all **206** registry grammars — **206/206** certified on `internal/ccore` across `Fresh`,
+`Recover`, `Incr`, and `Ranges`, with **27** repository-owned via `grammargen` /
+`internal/tablebuild` (including `go`, `swift`, `yaml`, `regex`, `javascript`, `typescript`,
+and `tsx`) and **179** mirrored via `ts2go`, plus **118** bound external scanners. Four
+languages also register token-source factories (`authzed`, `c`, `cpp`, and `java`), whose
+registry helpers use the `table-v1` scan provider on `internal/ccore`. Build tags
+(`gotreesitter_no_copyleft`, `grammar_subset`, `grammar_blobs_external`) can change the
+registry; inspect `AllLanguages()` for your build.
 
 The default catalog is listed below.
 

@@ -9,12 +9,11 @@ This guide is for grammar authors who have a working tree-sitter grammar (a `gra
 `tree-sitter generate` accepts) and want gotreesitter to parse it — as a library dependency, not
 as a fork.
 
-Historical context, because it shaped this document: a downstream project (pawnkit, a Pawn
-toolchain) once forked this repo and renamed the module just to add one line to a then-unexported
-language-name switch that controlled the GLR forest fast path. That gap closed in v0.20.8 (#134):
-forest opt-in is now a public `Language.WantsForest` field, a `grammargen.Grammar.WantsForest`
-flag, and a declarative `"gotreesitter"` object in `grammar.json`. Everything in this document
-works from your own module against an unmodified `github.com/odvcencio/gotreesitter`.
+Everything in this document works from your own Go module against an unmodified
+`github.com/odvcencio/gotreesitter`. In `v1.0`, custom grammars compiled with `grammargen` and
+loaded with `gotreesitter.LoadLanguage` parse directly through universal `internal/ccore` (and
+you can also pass compiled `.bin` blobs straight to `gotreesitter parse/query/grep -blob` and
+`cmd/tsquery -blob`).
 
 The in-tree workflow (the project README's "Adding a language" section) is for grammars that join
 the [206-grammar catalog](/docs/languages) shipped inside this repo. You do not need it for a
@@ -382,77 +381,47 @@ Semantics worth knowing (all from `grammars/registry.go`, and covered in more de
 gotreesitter reads one extension object from `grammar.json`, under a key that tree-sitter's own
 tooling ignores:
 
-```json
-{
-  "name": "pawn",
-  "rules": { "...": "..." },
-  "gotreesitter": { "wantsForest": true }
-}
-```
+## GLR, ambiguity handling, and LR(1) state splitting in v1.0
 
-`ImportGrammarJSON` copies `wantsForest` into `grammargen.Grammar.WantsForest`; generation copies
-it into `gotreesitter.Language.WantsForest`; the field is gob-serialized, so it survives the blob
-round trip. `ExportGrammarJSON` writes the object back only when set, so standard grammars' JSON
-stays unchanged. Equivalently in code: set `g.WantsForest = true` on the IR, or
-`lang.WantsForest = true` on a loaded Language. `ExtendGrammar` inherits the flag from its base.
+In `v1.0.0-rc.1`, the legacy experimental forest opt-in (`Language.WantsForest`,
+`ParseForestExperimental`, `SetGLRForestEnabled`, and `languageWantsForestRecover`) was removed:
+`internal/ccore` handles GLR forking, version condensation, and C-faithful error-cost recovery
+natively for every custom grammar without any separate opt-in flag.
 
-**What it does.** `WantsForest` opts the language into the GSS-forest GLR fast path
-(`glr_forest.go`): a graph-structured-stack parse that coalesces equivalent stack tops instead of
-forking full stacks. Built-in languages get this through a curated, byte-parity-certified default
-map (`builtinForestDefaults`); your language cannot join that map without a PR — `WantsForest` is
-the supported alternative.
+When authoring an ambiguity-heavy grammar or a grammar with an external scanner whose external
+tokens overlap in an LALR reduce-only state, enable LR(1) state splitting on the `grammargen`
+IR before generating the blob:
 
-**When to enable it.** Enable it for ambiguity-heavy grammars: many declared `conflicts`, heavy
-GLR forking, and deep expression nesting where the production GLR blows up on
-stack-equivalence checks (bash was the motivating case). For a mostly deterministic LR grammar it
-buys little.
-
-**Risk profile, stated honestly.** The forest path declines (falls back to the production parser)
-on any failure or truncation, so you cannot get a hard failure from enabling it. What you can get
-is a *clean but different* tree on ambiguous inputs, because your grammar bypasses the
-byte-range parity certification built-ins undergo — that trade is explicitly yours (see the
-`Language.WantsForest` doc comment in `language.go`). Error-bearing inputs decline to the
-production parser unless the language is in the internal forest-recovery list, which is
-name-keyed and not consumer-extensible today. `GOT_GLR_FOREST=0` disables the forest globally at
-runtime; `gotreesitter.SetGLRForestEnabled` toggles it in tests.
-
-Verify before shipping: parse your corpus twice, once with `WantsForest` on and once off, and
-diff the S-expressions.
+- Set `g.EnableLRSplitting = true` on `*grammargen.Grammar` (or `-lr-split` in `cmd/grammargen`)
+  to split merged LALR states with conflicting lookahead/external-token sets into precise LR(1)
+  states — matching `tree-sitter generate`'s behavior for languages like TypeScript/TSX.
+- Test both clean and error-bearing inputs against `gotreesitter.NewParser(lang).Parse(src)`,
+  and generate typed queries for your custom `.bin` blob using `tsquery -blob ./your.bin` (see
+  [Queries](/docs/queries#typed-query-codegen-cmdtsquery-and-cli-batch-queries)).
 
 ## External scanners
 
 If your grammar has an `externals` array, the generated Language carries `ExternalSymbols` and a
 precise `ExternalLexStates` validity table automatically. Token recognition itself still needs a
-Go implementation of the `gotreesitter.ExternalScanner` interface attached to
-`Language.ExternalScanner` (both public). Without one, external tokens are synthesized only in a
-narrow automatic-semicolon-style fallback, and parse quality is "partial" at best (`ParseQuality`
-on [Languages](/docs/languages)). See [External Scanners](/docs/external-scanners) for when to
-write one and how.
+Go implementation of the five-method `gotreesitter.ExternalScanner` interface attached to
+`Language.ExternalScanner` (both public). See [External Scanners](/docs/external-scanners) for
+when to write one and how.
 
 ## What still requires an upstream PR
 
-For the core flow — compile, load, register, parse, forest opt-in, external scanner attachment —
-**nothing**. Things that genuinely still need a PR:
+For the core flow — compile, load, register, parse on `internal/ccore`, attach an external
+scanner, run `gotreesitter -blob`, and generate typed queries with `tsquery -blob` — **nothing**.
+Things that still need a PR:
 
-- **Becoming a built-in.** Embedding your blob in `grammars/grammar_blobs/`, a registry entry with
-  quality auditing, parity CI.
-- **Hand-written `TokenSource` registered by name.** The name-keyed factory registry
-  (`registerTokenSourceFactory` in `grammars/token_source_factory_registry.go`) is unexported. Out
-  of tree, set `LangEntry.TokenSourceFactory` on your own `grammars.Register` entry and call
-  `Parser.ParseWithTokenSource(src, entry.TokenSourceFactory(src, lang))` — the same mechanism the
-  repo's own tools use (for example `grep/compile.go`).
-- **Import shape hints.** `applyImportGrammarShapeHints` in `grammargen/import_grammarjson.go`
-  switches on the grammar *name* to apply per-language generation hints (`BinaryRepeatMode`,
-  `ExactPrefixStates`, and similar settings). The good news: every one of those hints is also a
-  public field on `grammargen.Grammar`, so you can set them yourself after `ImportGrammarJSON`
-  returns. A PR is needed only to make a hint automatic for everyone importing your grammar by
-  name.
-- **Forest error-recovery default.** `languageWantsForestRecover` (`glr_forest.go`) is a name
-  switch over byte-verified built-ins.
-- **C-recovery parity certification defaults.**
-  `Language.CRecoveryCostCompetitionEnabledByDefault` — capability metadata is computed for
-  generated languages, but the default-on certification is curated (see
-  [Recovery and Correctness](/docs/recovery-and-correctness) for what that certification means).
+- **Becoming a built-in.** Embedding your blob in `grammars/grammar_blobs/`, generating a
+  standalone `grammars/<name>` package, and passing the graduation gate in CI.
+- **Hand-written `TokenSource` registered by name.** Out of tree, set
+  `LangEntry.TokenSourceFactory` on your own `grammars.Register` entry and call
+  `Parser.ParseWithTokenSource(src, entry.TokenSourceFactory(src, lang))`.
+- **Automatic import shape hints by name.** Every `grammargen` generation hint
+  (`EnableLRSplitting`, `BinaryRepeatMode`, `ExactPrefixStates`, and similar settings) is a
+  public field on `grammargen.Grammar` that you can set directly after `ImportGrammarJSON`; a
+  PR is needed only to make a hint automatic for everyone importing that grammar name.
 
 ## Known limits: grammargen state budgets
 
@@ -525,17 +494,12 @@ short on purpose; items get removed the day they are fixed, not left as stale hi
    `emit -scanner-skeleton` command to produce a Go `ExternalScanner` stub with the token-index
    constants and symbol resolution boilerplate described on
    [External Scanners](/docs/external-scanners). Every author hand-writes the same 60 lines.
-2. **`TokenSource`-by-name registry is unexported**
-   (`grammars/token_source_factory_registry.go`). The workaround is documented above
+2. **`TokenSource`-by-name registry is unexported.** The workaround is documented above
    (`LangEntry.TokenSourceFactory`); exporting a `RegisterTokenSourceFactory` function would
    remove the need to re-`Register` the whole entry.
-3. **Forest error recovery is name-keyed** (`languageWantsForestRecover`), so a `WantsForest`
-   consumer with error-bearing inputs always pays the decline-to-production round trip; no public
-   opt-in exists (only the global experimental `GOT_GLR_FOREST_RECOVER=1`).
-4. **The error-mode token source capability is package-private.**
-   `errorModeLexingTokenSource` (`parser_api.go`) uses an unexported method, so third-party token
-   sources cannot declare C-equivalent error-mode lexing even if they implement it — see
-   [External Scanners](/docs/external-scanners), contract (c).
+3. **Uncertified custom grammars reparse fresh on edits.** In `v1.0`, `ParseIncremental` fails
+   closed to a fresh parse on `internal/ccore` for uncertified custom grammars rather than
+   attempting unproven subtree reuse.
 
 ## Next steps
 
