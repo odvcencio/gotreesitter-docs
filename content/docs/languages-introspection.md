@@ -75,9 +75,8 @@ for _, sub := range lang.SupertypeChildren(super) {
 ```
 
 Supertype patterns use these tables and the node's hidden supertype metadata.
-A `supertype/subtype` pattern also checks the subtype. See [Queries](/docs/queries).
-The [dated parity boards](https://github.com/odvcencio/gotreesitter/blob/v0.55.1/docs/c-parity-boards.md)
-record map differences. Verify the grammar and query you need.
+A `supertype/subtype` pattern also constrains the subtype. See [Queries](/docs/queries).
+Verify supertype behavior for the specific grammar and query you need.
 
 ## Coming from node-types.json
 
@@ -94,5 +93,5 @@ typed-node bindings some tree-sitter ecosystems ship). gotreesitter's node is al
 ## Next steps
 
 - [Languages](/docs/languages) — the registry and what a loaded `*Language` carries.
-- [Queries](/docs/queries) — why supertypes don't expand at pattern positions.
+- [Queries](/docs/queries) — using supertype and `supertype/subtype` patterns in queries.
 - [Syntax Trees and Nodes](/docs/syntax-trees-and-nodes) — `Symbol()`, `Type()`, and field lookups on a node instance.

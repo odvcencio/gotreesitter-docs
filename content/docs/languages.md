@@ -160,17 +160,20 @@ loader also attaches scanners. Pick one door and load through it consistently.
 Writing and shipping your own grammar this way — with the pipeline that produces the blob in the
 first place — is the subject of [Authoring Languages](/docs/authoring-languages).
 
-### Blob metadata and certification in v0.54.0
+### Grammar Format v1 metadata and blob certification
 
-New blobs carry a version header. `lang.BlobInfo()` reports it after loading.
-The loader still accepts legacy blobs and limits decompressed data to 64 MiB by default.
-See [Authoring Languages](/docs/authoring-languages) for encoding and limit controls.
+Compiled blobs carry a versioned `GTSVER1\0` header; `lang.BlobInfo()` reports it after loading
+and `lang.GrammarBlobSHA256()` reports the content digest. The loader still accepts legacy
+headerless blobs and caps decompressed payloads at `64 MiB` (`MaxDecompressedBlobSize`) by
+default. See [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration#grammar-format-v1-binary-specification)
+for the complete binary layout and safety limits.
 
 Import `github.com/odvcencio/gotreesitter/grammars/runtime` as `grammarruntime`
-and call `grammarruntime.DecodeAndCertifyLanguageBlob(name, data)`.
-It uses the built-in loader's repair and certification path, then attaches the registered
-scanner and external lex states. This does not certify arbitrary grammar data as C-equivalent.
-See [the implementation](https://github.com/odvcencio/gotreesitter/blob/v0.59.0/grammars/runtime/embedded_loader.go).
+and call `grammarruntime.DecodeAndCertifyLanguageBlob(name, data)` when loading external bytes
+through the built-in repair and certification path. Note that for grammars whose support is
+registered lazily in `v1.0`, call `grammarruntime.Register<Name>Support()` (or import
+`grammars/<name>`) before loading a standalone blob by name. See
+[grammars/runtime/embedded_loader.go](https://github.com/odvcencio/gotreesitter/blob/main/grammars/runtime/embedded_loader.go).
 
 ## Why `Type`, `SExpr`, and field lookups take a `*Language`
 

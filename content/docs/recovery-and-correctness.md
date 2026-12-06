@@ -58,8 +58,8 @@ document [0-5]
 
 The parser inserted a zero-width `]` at byte 5 so the `array` rule could close. That is a
 *recovery decision*: which token to insert, where to resynchronize, and how much to wrap in
-`ERROR`. The published 39-of-79 board records the tested agreement with the C oracle; this single
-example describes gotreesitter output and does not expand that board.
+`ERROR`. On `internal/ccore`, `TestParityRecoveryBoard` ratchets **79 of 79** node-for-node and
+`HasError` agreement with the pinned C runtime in CI.
 
 At the API level, recovery surfaces through the node predicates: `HasError()` (this subtree
 contains damage), `IsError()` (this node *is* an `ERROR`), and `IsMissing()` (this node was
@@ -89,8 +89,9 @@ That is how tight the coupling is: an off-by-one in a tie-break threshold is a d
 The project uses differential tests against C, including checks that trace recovery decisions.
 Here is the method:
 
-1. **Compile C tree-sitter v0.25.1 as an oracle** and link it into a cgo test harness alongside
-   the pure-Go engine. The harness parses the same bytes with both.
+1. **Compile the pinned C tree-sitter runtime (`0.27.1`) as an oracle** and link it into the
+   separate `cgo_harness` module alongside the pure-Go engine. The harness parses the same bytes
+   with both and compares parse traces, visible-tree digests, and subtree-record hashes.
 2. **Compare the trees node-by-node in lockstep.** The comparison is exact on the fields that
    define a tree: type, start byte, end byte, named-ness, missing-ness, child count, and field
    name. The first field that disagrees marks a divergence.
@@ -164,11 +165,11 @@ children against the pinned C oracle. Keep the correctness result with the perfo
 
 ## What the results cover
 
-The tests compare named structure, fields, spans, flags, and children on their recorded fixtures.
-Some clean parses match C while recovery and other cases still differ. The recovery board's
-published result is 39 matches among 79 cases (2026-09-19). The v0.55.1 release notes separately
-list open gaps; neither set of results promises identical trees for all languages or inputs.
-Keep each correctness result with its fixture, source revision, and oracle version.
+The tests compare named structure, fields, spans, flags, and children (and on `ccore_equality`,
+line-by-line parse traces and subtree-record hashes) on their recorded fixtures. On `v1.0`
+`internal/ccore`, `TestParityRecoveryBoard` ratchets **79 of 79** cases in CI (up from the
+retired legacy engine's historical 39 of 79 board result on 2026-09-19). Always keep each
+correctness result tied to its fixture, source revision, and pinned C oracle version.
 
 > [!CAUTION] Don't read parity and speed as one signal
 > For how the same discipline shows up on the speed axis — and where the honest performance

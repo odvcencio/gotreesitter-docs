@@ -107,13 +107,20 @@ if root.HasError() {
 }
 ```
 
-## Nil accessors in v0.54.0
+## Nil receiver safety
 
 The scalar node accessors `Symbol`, `ParseState`, `PreGotoState`, `StartByte`, `EndByte`,
 `StartPoint`, and `EndPoint` return zero values on a nil receiver.
 `IsNamed`, `IsExtra`, `IsMissing`, `IsError`, and `HasError` return false.
 `Tree.Source`, `Tree.Language`, and `Tree.Edits` return nil on a nil tree.
-These checks do not permit use after `Release`. See [tree.go](https://github.com/odvcencio/gotreesitter/blob/v0.54.0/tree.go).
+These guards do not permit use after `Release`. See
+[internal/engine/tree.go](https://github.com/odvcencio/gotreesitter/blob/main/internal/engine/tree.go).
+
+> [!TIP] Zero-`*Node`-header consumers in `v1.0`
+> Internal subtrees live in compact `internal/ccore` records and materialize public `*Node`
+> headers on demand. Built-in consumers (`Query`, `Highlighter`, `FactProgram`,
+> `ExtractDefinitionSpans`, `ExtractCalls`, `Tagger.TagTree`, and `Outliner.OutlineTree`) walk
+> `ccore.NodeReader` directly without allocating `*Node` headers.
 
 ## Positions: bytes and points
 
