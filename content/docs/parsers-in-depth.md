@@ -45,15 +45,15 @@ if err != nil {
 defer tree.Release()
 
 if tree.ParseStoppedEarly() && tree.ParseStopReason() == gts.ParseStopTimeout {
-    // `tree` is a real, usable *partial* tree covering the prefix that
-    // parsed in time — not nil, not an error.
+    // On internal/ccore, an early stop returns an empty stopped ERROR tree
+    // (HasError() == true, ParseStoppedEarly() == true) with the stop reason.
 }
 ```
 
-Here is the load-bearing semantic, faithful to upstream tree-sitter: **a timeout is not an
-error.** `Parse` returns a tree and a `nil` error; the tree covers whatever was accepted before
-the deadline, and you detect the early stop through `tree.ParseStoppedEarly()` /
-`tree.ParseStopReason()`. If you want the timeout to come back as an `error` instead, use the
+Here is the load-bearing semantic: **a timeout is not an error.** `Parse`
+returns an empty stopped `ERROR` tree and a `nil` error, and you detect the
+early stop through `tree.ParseStoppedEarly()` / `tree.ParseStopReason()`. If
+you want the timeout to come back as an `error` instead, use the
 [strict variants](#strict-parsing-partial-trees-vs-errors).
 
 The runtime checks timeouts cooperatively — the parser stops at its next check point, not at an
@@ -78,13 +78,13 @@ tree, _ := parser.Parse(src)
 defer tree.Release()
 
 if tree.ParseStoppedEarly() && tree.ParseStopReason() == gts.ParseStopCancelled {
-    // caller cancelled; `tree` is the partial result so far
+    // caller cancelled; on internal/ccore `tree` is an empty stopped ERROR tree
 }
 ```
 
-Like a timeout, cancellation yields a partial tree with a `nil` error by default; the strict
-variants turn it into an error. Like a timeout, it is also cooperative: it ends the parse at the
-next check, not instantly.
+Like a timeout, cancellation yields an empty stopped `ERROR` tree with a `nil`
+error by default; the strict variants turn it into an error. Like a timeout,
+it is also cooperative: it ends the parse at the next check, not instantly.
 
 Timeouts and cancellation are two of several reasons a parse can stop early.
 `ParseStopReason()` also reports resource limits — `ParseStopIterationLimit`,
@@ -97,23 +97,24 @@ limits, pass `ParseWorkLimits{IterationLimit: ..., NodeLimit: ...}` to `SetParse
 
 ## Strict parsing: partial trees vs errors
 
-By default gotreesitter mirrors tree-sitter: a parse that stops early — timeout, cancellation, a
-resource limit, or exhausting recovery — still returns a usable partial tree and a `nil` error,
-and you opt into inspecting `tree.ParseStoppedEarly()`. When *partial is not acceptable* and any
-early stop should be a failure, use the strict variants:
+By default a parse that stops early — timeout, cancellation, a resource limit,
+or exhausting recovery — returns an empty stopped `ERROR` tree
+(`HasError() == true`, `ParseStoppedEarly() == true`) and a `nil` error on
+`internal/ccore`, and you opt into inspecting `tree.ParseStoppedEarly()`. When
+any early stop should be a failure, use the strict variants:
 
 ```go
 tree, err := parser.ParseStrict(src)
 if errors.Is(err, gts.ErrParseStoppedEarly) {
-    // parsing did not accept all input; `tree` still holds the partial result
+    // parsing did not accept all input; `tree` is the stopped ERROR tree
 }
 _ = tree
 ```
 
-`ParseStrict` returns `ErrParseStoppedEarly` instead of a silently partial tree (the partial tree
-stays available). Every parse method has a `…Strict` sibling — `ParseIncrementalStrict`,
-`ParseWithTokenSourceStrict`, `ParseWithStrict` — so you choose the error contract independently
-of the other axes.
+`ParseStrict` returns `ErrParseStoppedEarly` alongside the stopped tree. Every
+parse method has a `…Strict` sibling — `ParseIncrementalStrict`,
+`ParseWithTokenSourceStrict`, `ParseWithStrict` — so you choose the error
+contract independently of the other axes.
 
 ## Option-based parsing: ParseWith
 

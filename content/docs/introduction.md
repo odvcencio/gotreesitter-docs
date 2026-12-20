@@ -17,14 +17,15 @@ bundled external scanners are Go code. In `v1.0.0-rc.1`–`rc.3`, the legacy Go 
 been deleted (-268k LOC): all **206 of 206** built-in grammars, custom `LoadLanguage` and
 `grammargen` grammars, unregistered external scanners, and caller `TokenSource` streams parse
 universally through `internal/ccore`, a C-faithful pure-Go port of tree-sitter's runtime behind
-a 16-file generated root facade.
+a 12-file generated root facade.
 
 The runtime reads tree-sitter parse tables. `ts2go` extracts tables from upstream `parser.c`
-files, `grammargen` (`internal/tablebuild`) compiles 27 repository-owned grammars from canonical
-in-repo definitions (including Go, Swift, YAML, Regex, JavaScript, TypeScript, and TSX), and
-`grammars` ships 206 generated Grammar Format v1 blobs. The current
+files (`178` grammars), `grammargen` (`internal/tablebuild`) compiles `28` repository-owned
+grammars from canonical in-repo definitions (including Go, Python, Swift, YAML, Regex,
+JavaScript, TypeScript, and TSX), and `grammars` ships 206 generated Grammar Format v1 **GTSV3**
+blobs (**7.57 MiB**, **-51.5%** vs legacy gob). The current
 [README](https://github.com/odvcencio/gotreesitter/blob/main/README.md) describes the runtime,
-registry, and release status (`v0.59.0` stable, `v1.0.0-rc.3` prerelease).
+registry, and release status (`v0.59.0` stable, `v1.0.0-rc.3` prerelease prepared on `main`).
 
 ## What you can build
 
@@ -34,13 +35,14 @@ registry, and release status (`v0.59.0` stable, `v1.0.0-rc.3` prerelease).
   registration (**4.46 MiB** standalone Go binary, **-48.8%**) — or import the full 206-language
   `grammars` registry with filename, alias, and shebang detection.
 - **Reuse unchanged syntax after edits.** All **206 of 206** built-in grammars are certified on
-  `internal/ccore` for fresh parsing, error recovery, clean incremental reuse, and included
-  ranges (`Fresh`, `Recover`, `Incr`, `Ranges`), with **118/118** bound external scanners and
-  **163/206** error-tree incremental reuse (`ErrReuse`).
-- **Query, highlight, tag, and extract facts at native speed.** Unified `internal/query`
+  `internal/ccore` for fresh parsing, error recovery, clean incremental reuse, included ranges,
+  and error-tree incremental reuse (`Fresh`, `Recover`, `Incr`, `Ranges`, `ErrReuse`), with
+  **118/118** bound external scanners and the [`overlay`](https://github.com/odvcencio/gotreesitter/blob/main/overlay/README.md)
+  package for incremental editor buffers.
+- **Query, highlight, tag, and outline at native speed.** Unified `internal/query`
   (**4.04×** geomean speedup) and zero-`*Node`-header `ccore.NodeReader` fast paths across
-  `FactProgram`, code understanding, imports, `Tagger.TagTree`, and `Outliner.OutlineTree`
-  (**-45%** geomean latency, **-78%** `FactProgramGo`).
+  `Query`, `Highlighter`, `Tagger.TagTree`, and `Outliner.OutlineTree` (higher-level syntax-fact,
+  understanding, and import extractors moved to Canopy in `#2109`).
 - **Run outside Go with zero C toolchain.** `gotreesitter serve` (NDJSON stdio protocol v1),
   batch queries, recursive structural `grep`, and packaged SDKs for Node/TypeScript, Python
   wheels, Rust, browser WebAssembly (`@m31labs/gotreesitter-wasm` and 819 KiB TinyGo builds),

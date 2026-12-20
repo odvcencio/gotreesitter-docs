@@ -256,9 +256,10 @@ _ = root
 _ = w
 ```
 
-**taproot with generation fallback.** `taproot.ParseFromBlob` loads the blob when present and
-falls back to building from the DSL when the blob is empty or corrupt; results are cached per
-name:
+`taproot.ParseFromBlob` loads the blob when present and falls back to building from the DSL when
+the blob is empty or corrupt; results are cached per name. On stopped-early parses, `taproot`
+returns a nil root, nil `Walker`, and an error matching `gotreesitter.ErrParseStoppedEarly`
+([#2035](https://github.com/odvcencio/gotreesitter/pull/2035)):
 
 ```go
 root, w, err := taproot.ParseFromBlob("kvconf", kvconfBlob, kvconf.Grammar, src)
@@ -459,11 +460,14 @@ grammar before state budgets become your problem.
 
 ## Grammar Format v1 & blob provenance
 
-`EncodeLanguageBlob` output carries a versioned `GTSVER1\0` outer header around the gzip
-payload (plus optional `GTSLEX\x01\x00` lexer end-state extension and deterministic
-`GTSBLOB\0` `LargeStateGotos` envelope). `BlobRuntimeVersion` is `2` (`1` for standard headered
-blobs, `2` when unconditional lexer end states are marked). This is independent of the
-tree-sitter grammar ABI (`LanguageVersion` 13–15).
+All 206 shipped blobs (and `grammars/lean/lean.bin`) use the structured **GTSV3** payload
+(`GTSV3\x00\x00\x01`, **7.57 MiB**, **-51.5%** vs legacy gob; produced by `cmd/repack_blobs`).
+`EncodeLanguageBlob` still outputs the legacy gzip+gob payload wrapped in a versioned `GTSVER1\0`
+outer header (plus optional `GTSLEX\x01\x00` lexer end-state extension and deterministic
+`GTSBLOB\0` `LargeStateGotos` envelope). `LoadLanguage` tries GTSV3 first and falls back to the
+legacy envelope/gob decoder. `BlobRuntimeVersion` is `2` (`1` for standard headered blobs, `2`
+when unconditional lexer end states are marked). This is independent of the tree-sitter grammar
+ABI (`LanguageVersion` 13–15).
 
 `EncodeLanguageBlobWithGenerator(lang, generatorVersion)` records a caller-supplied identity
 (`DefaultBlobGeneratorVersion` is `"gotreesitter"`). `Language.BlobInfo()` returns
@@ -473,10 +477,10 @@ ordinary loading.
 
 The loader rejects unsupported headers and any `MinRuntimeVersion` newer than it supports,
 while still accepting legacy headerless blobs. Keep your grammar source and regenerate with
-the pinned engine version:
+the pinned engine version (`v1.0.0-rc.3` is prepared on `main` and pending tag publication):
 
 ```sh
-go run github.com/odvcencio/gotreesitter/cmd/grammargen@v1.0.0-rc.3 emit \
+go run github.com/odvcencio/gotreesitter/cmd/grammargen@v1.0.0-rc.2 emit \
     -json grammar.json -bin pawn.bin
 ```
 

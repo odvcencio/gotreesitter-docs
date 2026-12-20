@@ -62,8 +62,8 @@ Install the pure-Go CLI (`gotreesitter`, `grammargen`, `tsquery`) via Go, shell/
 installers, Homebrew, Scoop, Nix, Docker, or GitHub Actions:
 
 ```sh
-# Go toolchain
-go install github.com/odvcencio/gotreesitter/cmd/gotreesitter@v1.0.0-rc.3
+# Go toolchain (latest published RC; v1.0.0-rc.3 is prepared on main, or use @main)
+go install github.com/odvcencio/gotreesitter/cmd/gotreesitter@v1.0.0-rc.2
 
 # Linux / macOS one-line installer (verifies SHA256SUMS)
 curl -fsSL https://raw.githubusercontent.com/odvcencio/gotreesitter/main/scripts/install.sh | sh
@@ -206,8 +206,9 @@ Under `wasm/npm/`, `@m31labs/gotreesitter-wasm` packages the prebuilt `grammar_b
 WebAssembly runtime (**~3.7 MB gzipped**) together with its matching `wasm_exec.js` shim and
 typed ESM/TypeScript helpers (`init`, `loadLanguage`, `parse`, `query`, `highlight`, `tags`),
 plus an optional `@m31labs/gotreesitter-grammars` package shipping `.bin` blobs for on-demand
-fetching. For size-constrained targets, `v1.0.0-rc.1` also restored TinyGo `-scheduler=none`
-compatibility (**819 KiB** uncompressed WASM build,
+fetching. With **GTSV3** blobs (`#2119`, **7.57 MiB** total, **-51.5%** vs legacy gob), lazy
+grammar downloads are roughly half their former size. For size-constrained targets, `v1.0.0-rc.1`
+also restored TinyGo `-scheduler=none` compatibility (**819 KiB** uncompressed WASM build,
 [#1919](https://github.com/odvcencio/gotreesitter/pull/1919)).
 
 ### Sandboxed WASI (`wasip1/wasm`)

@@ -239,9 +239,14 @@ for {
 ```
 `QueryCursor` also has `SetPointRange` (row/column window), `SetUTF16Range` (the UTF-16
 equivalent, for trees produced by a UTF-16 parse), `SetMaxStartDepth`, and `NextCapture()` — a
-capture-at-a-time alternative to `NextMatch()` that drains the same match stream one capture at a
-time. A `QueryCursor` is single-use and **not** safe for concurrent use; get one per goroutine
-from `q.Exec(...)` (the `*Query` itself is fine to share).
+capture-at-a-time alternative to `NextMatch()` that yields captures in **document order**
+([#2098](https://github.com/odvcencio/gotreesitter/pull/2098)). `NextCapture()` evaluates
+predicates early (before later captures in the same match exist), skips captures outside the
+cursor's byte or point range, and allocates nothing per capture for patterns without directives.
+Under `SetMatchLimit`, `NextCapture()` and `NextMatch()` can return different sets; call
+`NextMatch()` and iterate its captures to keep match-order grouping. A `QueryCursor` is
+single-use and **not** safe for concurrent use; get one per goroutine from `q.Exec(...)` (the
+`*Query` itself is fine to share).
 
 Each `QueryMatch` carries `PatternIndex` (which top-level pattern in the source matched — useful
 with multi-pattern queries and `q.PredicatesForPattern(idx)`) and `Captures []QueryCapture`, where

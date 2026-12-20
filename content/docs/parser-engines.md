@@ -23,9 +23,8 @@ reference runtime:
 
 | Capability mode | Certified grammars | Runtime behavior |
 | --- | ---: | --- |
-| `Fresh`, `Recover`, `Incr`, `Ranges` | **206 / 206** | Every built-in grammar parses fresh, recovers from syntax errors, reuses clean subtrees incrementally, and supports `SetIncludedRanges` on `internal/ccore` (remaining 65 `Ranges` grammars completed in `v1.0.0-rc.1`). |
+| `Fresh`, `Recover`, `Incr`, `Ranges`, `ErrReuse` | **206 / 206** | Every built-in grammar parses fresh, recovers from syntax errors, reuses clean and error-bearing subtrees incrementally, and supports `SetIncludedRanges` on `internal/ccore`. |
 | `Scanner` | **118 / 118** | Every built-in Go external scanner is registered, bound via `Register<Name>Support()`, and verified against pinned C by 200,000-call `scandiff` differential checks. |
-| `ErrReuse` | **163 / 206** | Certified error-tree incremental reuse; the other 43 grammars fail closed to a fresh parse on `internal/ccore` when an edit involves syntax errors. |
 | `Forest` | **11 / 206** | Native ambiguity forest parsing (`arduino`, `awk`, `gitattributes`, `gitignore`, `javascript`, `json5`, `kdl`, `nix`, `prisma`, `squirrel`, `uxntal`) handled internally inside `internal/ccore`. |
 
 The [certificate ledger](https://github.com/odvcencio/gotreesitter/blob/main/testdata/ccore_certificates.json)
@@ -53,7 +52,6 @@ cleanly to a fresh parse rather than risking tree corruption, and reports the ex
 - Ordinary caller-supplied `TokenSource` streams
 - Explicit `ParseWorkLimits` (`IterationLimit` / `NodeLimit`)
 - UTF-16 old trees, released trees, cross-language trees, or mismatched edit histories
-- Syntax-error edits on the 43 grammars without `ErrReuse`
 
 ## Upgrading an editor integration from v0.59.0 to v1.0
 
@@ -62,7 +60,7 @@ cleanly to a fresh parse rather than risking tree corruption, and reports the ex
    `GTS_ADMISSION_CANDIDATE`, `AdmissionCandidateCounters`, `WithHighlighterAdmissionCandidateRoute`,
    and `ParseForestExperimental` were removed in `v1.0.0-rc.1`. Delete calls to them — every
    grammar already runs on `internal/ccore`. See
-   [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration) for the full 580-symbol
+   [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration) for the full 628-symbol
    removal list.
 2. **Follow the edit-before-reparse contract.** Record each edit with `oldTree.Edit(edit)`
    before calling `parser.ParseIncremental(newSrc, oldTree)`. Compute

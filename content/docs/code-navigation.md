@@ -138,42 +138,34 @@ the option is `WithTaggerTokenSourceFactory`, and the registry's two-argument
 `LangEntry.TokenSourceFactory` adapts with the same closure pattern shown on the
 [syntax highlighting](/docs/syntax-highlighting) page.
 
-## The lightweight alternative
+## Syntax-fact extraction (moved to Canopy)
 
-For "give me the definitions in this file" without any query at all, the engine also offers a
-pair of one-pass helpers: `gts.ExtractDefinitionSpans(tree) []DefinitionSpan` and
-`gts.ExtractCalls(tree) []CallRef`. They walk the tree once with hard-coded knowledge of common
-declaration and call shapes, and they return compact language-neutral records (`Lang`, `Kind`,
-`Name`, and byte spans for the node and the name). They are deliberately conservative: they skip
-unknown languages and shapes instead of guessing, and they are not query-configurable. Reach for
-them in batch-indexing tools where you want the cheap 90%, and reach for the `Tagger` when you
-want control over what counts as a symbol.
+Compiled syntax-fact and code-understanding extractors (`FactProgram`,
+`DeclarationRule`, `SignatureRule`, `CallArgumentRule`, `ExtractDefinitionSpans`,
+`ExtractCalls`, `ExtractHeritage`, `EnclosingDefinition`, `ExtractImports*`, and
+`grammars.{DeclarationRules,SignatureRules,CallArgumentRules}`) moved out of
+`gotreesitter` to
+[`m31labs.dev/canopy/pkg/facts`](https://github.com/odvcencio/canopy/tree/main/pkg/facts)
+([canopy#40](https://github.com/odvcencio/canopy/pull/40),
+[#2109](https://github.com/odvcencio/gotreesitter/pull/2109)).
+`grammars.HeaderRange(node, tree.Language())` remains a live helper in
+`gotreesitter` for obtaining declaration header spans.
 
-## Zero-`*Node`-header fast paths and `FactProgram`
+## Zero-`*Node`-header fast paths
 
-In `v1.0.0-rc.1`, `FactProgram`, `ExtractCodeUnderstanding`, `ExtractDefinitionSpans`,
-`ExtractCalls`, `ExtractHeritage`, `EnclosingDefinition`, `ExtractImports`, `Tagger.TagTree`,
-and `Outliner.OutlineTree` traverse parsed `internal/ccore` trees directly through
-`ccore.NodeReader` without interning public `*Node` wrapper headers, cutting geomean latency by
-**45%** and `FactProgramGo` by **78%** ([#1936](https://github.com/odvcencio/gotreesitter/pull/1936)).
-
-`FactProgram` extracts definitions, calls, heritage, and imports in one tree traversal.
-`ExtractInto(tree, dst)` replaces the destination contents and reuses its slices:
+`Tagger.TagTree` and `Outliner.OutlineTree` traverse parsed `internal/ccore`
+trees directly through `ccore.NodeReader` without interning public `*Node`
+wrapper headers. Trees with refused-edit overlays, offset roots, or synthetic
+views fall back transparently to the `*Node` path:
 
 ```go
-program, err := gts.NewFactProgram(lang, gts.FactAll)
+tagger, err := gts.NewTagger(lang, grammars.ResolveTagsQuery(*grammars.DetectLanguage("main.go")))
 if err != nil {
     log.Fatal(err)
 }
-var facts gts.FactSet
-program.ExtractInto(tree, &facts)
+tags := tagger.TagTree(tree)
+fmt.Println(len(tags))
 ```
-
-Use trees built with the same `Language` value as the program. A nil program, invalid tree,
-or language mismatch clears the destination but retains its capacity. A nil destination does
-nothing. Copy result slices before the next extraction if you need to retain them.
-Use a separate destination for each concurrent extraction. Assign `gts.FactSet{}` to release
-retained storage. See [fact_program.go](https://github.com/odvcencio/gotreesitter/blob/main/fact_program.go).
 
 ## Compile-checked example
 

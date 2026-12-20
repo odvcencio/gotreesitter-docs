@@ -340,7 +340,8 @@ In `v1.0.0-rc.1`–`rc.3` (and `v0.59.0`), all **118** built-in external scanner
 both `markdown` ([#1783](https://github.com/odvcencio/gotreesitter/pull/1783)) and
 `markdown_inline` ([#1886](https://github.com/odvcencio/gotreesitter/pull/1886)) — are
 registered via `Register<Name>Support()`, verified by 200,000-call `scandiff` against pinned C,
-and certified for incremental reuse on `internal/ccore`.
+and certified for both clean and error-tree incremental reuse on `internal/ccore` (**206/206**
+`ErrReuse`).
 
 Historical note (retired legacy engine, `v0.55.1`):
 [PR #455](https://github.com/odvcencio/gotreesitter/pull/455) originally certified only

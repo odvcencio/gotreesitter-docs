@@ -116,6 +116,8 @@ fmt.Println(name)
 `DetectLanguageByName` accepts linguist's canonical names and common aliases — `"C++"`, `"cpp"`,
 `"Go"`, `"golang"`, `"F#"`, `"fsharp"` all resolve — as well as any of gotreesitter's own grammar
 names, and (for extensions registered through `RegisterExtension`) their markdown fence aliases.
+`DetectLanguage` also matches multi-dot suffixes longest-first (for example `.d.ts` or `.blade.php`,
+[#2113](https://github.com/odvcencio/gotreesitter/pull/2113)).
 `DisplayName` runs the inverse direction for UI: it returns the human title for a grammar name,
 falling back to title-casing the name itself when no curated entry exists.
 
@@ -162,9 +164,10 @@ first place — is the subject of [Authoring Languages](/docs/authoring-language
 
 ### Grammar Format v1 metadata and blob certification
 
-Compiled blobs carry a versioned `GTSVER1\0` header; `lang.BlobInfo()` reports it after loading
-and `lang.GrammarBlobSHA256()` reports the content digest. The loader still accepts legacy
-headerless blobs and caps decompressed payloads at `64 MiB` (`MaxDecompressedBlobSize`) by
+Compiled shipped blobs use **GTSV3** (`GTSV3\x00\x00\x01`, **7.57 MiB**, **-51.5%** vs legacy
+gob) wrapped in a versioned `GTSVER1\0` header; `lang.BlobInfo()` reports the outer header after
+loading and `lang.GrammarBlobSHA256()` reports the content digest. The loader still accepts legacy
+gob and headerless blobs and caps decompressed payloads at `64 MiB` (`MaxDecompressedBlobSize`) by
 default. See [v1.0 Migration, Versioning & Grammar Format](/docs/v1-migration#grammar-format-v1-binary-specification)
 for the complete binary layout and safety limits.
 
@@ -222,12 +225,12 @@ Format v1 specification and pinning contract.
 The [language guide](https://github.com/odvcencio/gotreesitter/blob/main/docs/languages.md)
 and [grammar status dashboard](https://github.com/odvcencio/gotreesitter/blob/main/docs/grammar-dashboard.md)
 track all **206** registry grammars — **206/206** certified on `internal/ccore` across `Fresh`,
-`Recover`, `Incr`, and `Ranges`, with **27** repository-owned via `grammargen` /
-`internal/tablebuild` (including `go`, `swift`, `yaml`, `regex`, `javascript`, `typescript`,
-and `tsx`) and **179** mirrored via `ts2go`, plus **118** bound external scanners. Four
-languages also register token-source factories (`authzed`, `c`, `cpp`, and `java`), whose
-registry helpers use the `table-v1` scan provider on `internal/ccore`. Build tags
-(`gotreesitter_no_copyleft`, `grammar_subset`, `grammar_blobs_external`) can change the
+`Recover`, `Incr`, `Ranges`, and `ErrReuse`, with **28** repository-owned via `grammargen` /
+`internal/tablebuild` (including `go`, `python`, `swift`, `yaml`, `regex`, `javascript`,
+`typescript`, and `tsx`) and **178** mirrored via `ts2go` (**0** stale), plus **118** bound
+external scanners. Four languages also register token-source factories (`authzed`, `c`, `cpp`,
+and `java`), whose registry helpers use the `table-v1` scan provider on `internal/ccore`. Build
+tags (`gotreesitter_no_copyleft`, `grammar_subset`, `grammar_blobs_external`) can change the
 registry; inspect `AllLanguages()` for your build.
 
 The default catalog is listed below.

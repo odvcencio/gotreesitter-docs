@@ -118,9 +118,10 @@ These guards do not permit use after `Release`. See
 
 > [!TIP] Zero-`*Node`-header consumers in `v1.0`
 > Internal subtrees live in compact `internal/ccore` records and materialize public `*Node`
-> headers on demand. Built-in consumers (`Query`, `Highlighter`, `FactProgram`,
-> `ExtractDefinitionSpans`, `ExtractCalls`, `Tagger.TagTree`, and `Outliner.OutlineTree`) walk
-> `ccore.NodeReader` directly without allocating `*Node` headers.
+> headers on demand. Built-in consumers (`Query`, `Highlighter`, `Tagger.TagTree`, and
+> `Outliner.OutlineTree`) walk `ccore.NodeReader` directly without allocating `*Node` headers
+> (higher-level syntax-fact, definition-span, and call extractors moved to Canopy in
+> [#2109](https://github.com/odvcencio/gotreesitter/pull/2109)).
 
 ## Positions: bytes and points
 

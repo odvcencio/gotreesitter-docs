@@ -116,7 +116,7 @@ Core engine changes under `internal/ccore` and root adapters also run:
 
 - `go run ./cmd/v1guard -base <base>` — blocks language-name switches and unapproved environment
   reads in engine packages (D6).
-- `go run ./cmd/v1layout -base <base>` — enforces the 16-file root facade budget, API snapshots,
+- `go run ./cmd/v1layout -base <base>` — enforces the 12-file root facade budget, API snapshots,
   and build-tag coverage (D9).
 - `go run ./cmd/citestplan -stale-run-names` — confirms every test package has a declared CI
   lane.

@@ -38,7 +38,14 @@ improvements in tree-consumer latency, binary footprint, WASM size, and batch qu
 - **Zero-`*Node`-header consumer fast paths (`ccore.NodeReader`)**: Walking `internal/ccore`
   trees directly without interning public `*Node` headers cut geomean latency across `facts`,
   `understanding`, `imports`, `tagger`, and `outliner` by **45%**, and cut `FactProgramGo` by
-  **78%** ([#1936](https://github.com/odvcencio/gotreesitter/pull/1936)).
+  **78%** ([#1936](https://github.com/odvcencio/gotreesitter/pull/1936)). (`FactProgram`,
+  `understanding`, and `imports` have since moved to Canopy in
+  [#2109](https://github.com/odvcencio/gotreesitter/pull/2109); `Query`, `Highlighter`,
+  `Tagger.TagTree`, and `Outliner.OutlineTree` continue to use `ccore.NodeReader`.)
+- **GTSV3 shipped grammar blobs**: Repacking all 206 shipped blobs (plus
+  `grammars/lean/lean.bin`) into the structured **GTSV3** format (`GTSV3\x00\x00\x01`) shrank
+  total blob size to **7.57 MiB / 7,932,970 B** (**-51.5%** vs legacy gob,
+  [#2119](https://github.com/odvcencio/gotreesitter/pull/2119)).
 - **Standalone binary footprint (`Register<Name>Support()`)**: Moving runtime support for all
   196 scanner/table-bearing grammars out of eager `init()` hooks into `sync.Once`-guarded
   per-grammar helpers cut a standalone `grammars/go` binary from **8.71 MiB** to **4.46 MiB**

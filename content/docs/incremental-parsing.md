@@ -9,16 +9,17 @@ After an edit, incremental parsing can reuse unchanged parts of the previous tre
 the edit on the old tree, then give that tree and the new source to the parser. The parser reuses
 subtrees where its safety checks allow and reparses the rest.
 
-In `v1.0.0-rc.1`–`rc.3`, all **206 of 206** built-in grammars support clean incremental reuse
-and included ranges on the universal `internal/ccore` engine (`Incr`, `Ranges`), and
-**163 of 206** also support incremental reuse on edits involving syntax errors (`ErrReuse`; the
-remaining 43 fail closed to a fresh parse on error-tree edits). `internal/ccore` trees share no
-`*Node` headers with their old tree and carry no recorded edits on the new tree. When reuse
-cannot be proven safe (uncertified custom blobs, unregistered scanners, caller `TokenSource`
-streams, explicit `ParseWorkLimits`, UTF-16 old trees, or mismatched edits), the parser falls
-back cleanly to a fresh parse and records the reason in
-`IncrementalParseProfile.ReuseUnsupportedReason`. See
+In `v1.0.0-rc.1`–`rc.3`, all **206 of 206** built-in grammars support clean incremental reuse,
+included ranges, and error-tree incremental reuse on the universal `internal/ccore` engine
+(`Incr`, `Ranges`, `ErrReuse`). `internal/ccore` trees share no `*Node` headers with their old
+tree and carry no recorded edits on the new tree. When reuse cannot be proven safe (uncertified
+custom blobs, unregistered scanners, caller `TokenSource` streams, explicit `ParseWorkLimits`,
+UTF-16 old trees, or mismatched edits), the parser falls back cleanly to a fresh parse and
+records the reason in `IncrementalParseProfile.ReuseUnsupportedReason`. See
 [Parser Engines and Universal ccore](/docs/parser-engines).
+
+For persistent editor buffers that manage source snapshots, edit histories, and incremental
+reparses together, see the [`overlay` package README](https://github.com/odvcencio/gotreesitter/blob/main/overlay/README.md).
 
 This page assumes you have a tree from `Parser.Parse`.
 See [Syntax Trees and Nodes](/docs/syntax-trees-and-nodes) for tree ownership.

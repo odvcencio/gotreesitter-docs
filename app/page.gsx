@@ -19,9 +19,9 @@ func Page() Node {
 			</div>
 			{parserDemo()}
 			<div class="home-install">
-				<span class="install-label">Add the v1.0 release candidate (or stable v0.59.0)</span>
-				<div class="install" aria-label="Install gotreesitter v1.0.0-rc.3">
-					<code class="cmd mono" tabindex="0" aria-label="Installation command; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3</code>
+				<span class="install-label">Add the latest published RC (v1.0.0-rc.2) or stable v0.59.0 — v1.0.0-rc.3 is prepared on main</span>
+				<div class="install" aria-label="Install gotreesitter v1.0.0-rc.2">
+					<code class="cmd mono" tabindex="0" aria-label="Installation command; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v1.0.0-rc.2</code>
 				</div>
 			</div>
 		</section>
@@ -45,7 +45,7 @@ func Page() Node {
 		<section class="home-receipts" aria-labelledby="receipts-title">
 			<div class="home-section-heading">
 				<h2 class="h2" id="receipts-title">Universal ccore parsing in v1.0.0-rc.3</h2>
-				<p>The legacy engine is retired. All 206 built-in grammars (206/206 Fresh, Recover, Incr, Ranges), custom blobs, and caller token sources parse on <code>internal/ccore</code>.</p>
+				<p>The legacy engine is retired. All 206 built-in grammars (206/206 Fresh, Recover, Incr, Ranges, ErrReuse), custom blobs, and caller token sources parse on <code>internal/ccore</code>.</p>
 			</div>
 			<div class="receipt-grid">
 				<article class="receipt-card">
@@ -60,9 +60,9 @@ func Page() Node {
 				</article>
 				<article class="receipt-card">
 					<div class="receipt-card-head"><h3>v1.0 engine &amp; consumer wins</h3></div>
-					<p>Zero-<code>*Node</code>-header <code>ccore.NodeReader</code> fast paths, lazy standalone grammar packages, and paired editor workloads.</p>
+					<p>Compact GTSV3 structured grammar blobs, lazy standalone grammar packages, and paired editor workloads.</p>
 					<dl class="receipt-measures">
-						<div><dt>Consumer geomean</dt><dd>-45% (FactProgramGo -78%)</dd></div>
+						<div><dt>Shipped grammar blobs</dt><dd>7.57 MiB (-51.5%, GTSV3)</dd></div>
 						<div><dt>Standalone binary</dt><dd>4.46 MiB (-48.8%)</dd></div>
 						<div><dt>CSS / TOML edit</dt><dd>0.79× / 0.69× C</dd></div>
 					</dl>
