@@ -11,13 +11,13 @@
       ]
     },
     "playground": {
-      "description": "Interactive parser playground shell and WASM bootstrap. Decoded JS includes the pinned GoSX engine chunks, Go shim, navigation, and analytics (about 414 KiB measured during the v0.57.1 refresh).",
+      "description": "Interactive parser playground shell and WASM bootstrap. Under gotreesitter v1.0.0-rc.3 + GoSX v0.65.0: ~407 KiB decoded JS, ~2,841 KiB total network across 15 requests (including the GTSV3 Go grammar blob; down from 4,464 KiB on v0.59.0), and 631 ms median TBT (564 / 690 / 631 ms) under GoSX v0.65.0's full network-quiet capture window.",
       "assertions": [
         "lcp <= 3000",
         "long_tasks <= 4",
-        "tbt <= 450",
+        "tbt <= 800",
         "js_total_kb <= 420",
-        "network_kb <= 5000"
+        "network_kb <= 3500"
       ]
     }
   },

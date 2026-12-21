@@ -60,8 +60,11 @@ RUN_BROWSER_PERF=1 ./scripts/verify-production.sh
 ```
 
 The playground has a 420 KiB decoded-JavaScript limit for the pinned GoSX engine, Go shim,
-navigation, and analytics. The earlier 160 KiB limit was below the required framework payload.
-The 5,000 KiB network limit is unchanged.
+navigation, and analytics (~407 KiB measured under GoSX 0.65.0). With `gotreesitter v1.0.0-rc.3`
+and GTSV3 grammar blobs, the playground uses a tightened 3,500 KiB network limit (~2,841 KiB measured across
+15 requests, down from 4,464 KiB on `v0.59.0`). The TBT limit is 800 ms to cover the full
+cold-boot WASM instantiation and initial parse inside GoSX 0.65.0's `network-quiet` window
+(631 ms median on hosted Ubuntu).
 The build writes a Brotli quality 11 variant of the parser WASM, and the server negotiates that variant
 without changing the decoded bytes or the versioned URL.
 
