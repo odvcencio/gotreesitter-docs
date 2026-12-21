@@ -19,6 +19,18 @@ func TestLoadDistinguishesReleaseFromEmptyUnreleased(t *testing.T) {
 	if catalog.Source.LatestReleased != LatestReleasedVersion {
 		t.Fatalf("latest released = %q, want %q", catalog.Source.LatestReleased, LatestReleasedVersion)
 	}
+	if catalog.Source.CurrentStable != CurrentStableVersion {
+		t.Fatalf("current stable = %q, want %q", catalog.Source.CurrentStable, CurrentStableVersion)
+	}
+	if catalog.Source.LatestPrerelease != LatestPrereleaseVersion() {
+		t.Fatalf("latest prerelease = %q, want %q", catalog.Source.LatestPrerelease, LatestPrereleaseVersion())
+	}
+	if stable := releaseByTag(t, catalog, CurrentStableVersion); stable.IsPrerelease() {
+		t.Fatalf("current stable %s reported IsPrerelease() = true", CurrentStableVersion)
+	}
+	if pre := releaseByTag(t, catalog, LatestReleasedVersion); !pre.IsPrerelease() {
+		t.Fatalf("latest prerelease %s reported IsPrerelease() = false", LatestReleasedVersion)
+	}
 	if len(catalog.Releases) < 70 {
 		t.Fatalf("release count = %d, want at least 70", len(catalog.Releases))
 	}

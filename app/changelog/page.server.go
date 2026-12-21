@@ -109,25 +109,44 @@ func loadChangelog(ctx *route.RouteContext, _ route.FilePage) (any, error) {
 		currentEntries = catalogEntryCount(catalog.Releases[:1])
 	}
 
+	stableVersion := catalog.Source.CurrentStable
+	prereleaseVersion := catalog.Source.LatestPrerelease
+	var stableDate, prereleaseDate string
+	for _, release := range catalog.Releases {
+		if stableVersion != "" && release.Tag == stableVersion {
+			stableDate = release.Date
+		}
+		if prereleaseVersion != "" && release.Tag == prereleaseVersion {
+			prereleaseDate = release.Date
+		}
+	}
+
 	return map[string]any{
-		"filterForm":       renderFilterForm(query, category, status, catalog.Categories()),
-		"hasFilters":       query != "" || category != "" || status != "",
-		"query":            query,
-		"resultCount":      resultCount,
-		"releaseCount":     len(catalog.Releases) - 1,
-		"totalEntries":     totalEntries,
-		"currentEntries":   currentEntries,
-		"latestVersion":    catalog.Source.LatestReleased,
-		"earliestVersion":  catalog.Releases[len(catalog.Releases)-1].Tag,
-		"earliestDate":     catalog.Releases[len(catalog.Releases)-1].Date,
-		"sourceURL":        catalog.Source.URL,
-		"sourceCommit":     catalog.Source.Commit[:12],
-		"sourceSHA256":     catalog.Source.SHA256,
-		"releases":         releases,
-		"hasResults":       len(releases) > 0,
-		"versionLinks":     buildVersionLinks(),
-		"campaignTrail":    campaignTrail(),
-		"latestReleaseURL": repositoryURL + "/releases/tag/" + catalog.Source.LatestReleased,
+		"filterForm":           renderFilterForm(query, category, status, catalog.Categories()),
+		"hasFilters":           query != "" || category != "" || status != "",
+		"query":                query,
+		"resultCount":          resultCount,
+		"releaseCount":         len(catalog.Releases) - 1,
+		"totalEntries":         totalEntries,
+		"currentEntries":       currentEntries,
+		"latestVersion":        catalog.Source.LatestReleased,
+		"latestReleaseURL":     repositoryURL + "/releases/tag/" + catalog.Source.LatestReleased,
+		"stableVersion":        stableVersion,
+		"stableDate":           stableDate,
+		"stableReleaseURL":     repositoryURL + "/releases/tag/" + stableVersion,
+		"hasPrerelease":        prereleaseVersion != "",
+		"prereleaseVersion":    prereleaseVersion,
+		"prereleaseDate":       prereleaseDate,
+		"prereleaseReleaseURL": repositoryURL + "/releases/tag/" + prereleaseVersion,
+		"earliestVersion":      catalog.Releases[len(catalog.Releases)-1].Tag,
+		"earliestDate":         catalog.Releases[len(catalog.Releases)-1].Date,
+		"sourceURL":            catalog.Source.URL,
+		"sourceCommit":         catalog.Source.Commit[:12],
+		"sourceSHA256":         catalog.Source.SHA256,
+		"releases":             releases,
+		"hasResults":           len(releases) > 0,
+		"versionLinks":         buildVersionLinks(),
+		"campaignTrail":        campaignTrail(),
 	}, nil
 }
 
@@ -370,6 +389,9 @@ func releaseDate(release releasecatalog.Release) string {
 func statusLabel(release releasecatalog.Release) string {
 	if release.Status == releasecatalog.StatusUnreleased {
 		return "Unreleased · may change"
+	}
+	if release.IsPrerelease() {
+		return "Pre-release · immutable"
 	}
 	return "Released · immutable"
 }

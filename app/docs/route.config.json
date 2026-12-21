@@ -1,4 +1,5 @@
 {
+  "prerender": false,
   "cache": {
     "public": true,
     "maxAge": "45s",

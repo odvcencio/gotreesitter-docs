@@ -97,6 +97,35 @@ func TestLoadChangelogShowsRetirementCampaignInV048(t *testing.T) {
 	}
 }
 
+func TestLoadChangelogListsCurrentAndPrerelease(t *testing.T) {
+	ctx := &route.RouteContext{
+		Request: httptest.NewRequest("GET", "/changelog", nil),
+	}
+	loaded, err := loadChangelog(ctx, route.FilePage{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := loaded.(map[string]any)
+	if got, want := data["stableVersion"], releasecatalog.CurrentStableVersion; got != want {
+		t.Fatalf("stableVersion = %#v, want %q", got, want)
+	}
+	if got, want := data["prereleaseVersion"], releasecatalog.LatestPrereleaseVersion(); got != want {
+		t.Fatalf("prereleaseVersion = %#v, want %q", got, want)
+	}
+	if got, want := data["stableReleaseURL"], repositoryURL+"/releases/tag/"+releasecatalog.CurrentStableVersion; got != want {
+		t.Fatalf("stableReleaseURL = %#v, want %q", got, want)
+	}
+	if got, want := data["prereleaseReleaseURL"], repositoryURL+"/releases/tag/"+releasecatalog.LatestPrereleaseVersion(); got != want {
+		t.Fatalf("prereleaseReleaseURL = %#v, want %q", got, want)
+	}
+	if got := statusLabel(releaseByTag(t, releasecatalog.CurrentStableVersion)); got != "Released · immutable" {
+		t.Fatalf("stable statusLabel = %q, want Released · immutable", got)
+	}
+	if got := statusLabel(releaseByTag(t, releasecatalog.LatestPrereleaseVersion())); got != "Pre-release · immutable" {
+		t.Fatalf("prerelease statusLabel = %q, want Pre-release · immutable", got)
+	}
+}
+
 func TestLoadChangelogDoesNotInventUnreleasedEntries(t *testing.T) {
 	ctx := &route.RouteContext{
 		Request: httptest.NewRequest("GET", "/changelog?status=unreleased", nil),

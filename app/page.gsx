@@ -4,7 +4,7 @@ func Page() Node {
 	return <section class="page home-page">
 		<section class="home-hero" aria-labelledby="home-title">
 			<div class="home-intro">
-				<p class="eyebrow">gotreesitter · Go · v1.0.0-rc.3 · stable v0.59.0</p>
+				<p class="eyebrow">gotreesitter · Go · current v0.59.0 · pre-release v1.0.0-rc.3</p>
 				<h1 class="home-title" id="home-title">Read the code. Follow the tree.</h1>
 				<p class="home-lede">
 					gotreesitter parses Tree-sitter grammars in pure Go — no CGo, no C toolchain. Universal <code>internal/ccore</code> across all 206 grammars, standalone single-language packages, a persistent CLI worker, and native bindings for Node, Python, Rust, WASM, and WASI.
@@ -19,9 +19,17 @@ func Page() Node {
 			</div>
 			{parserDemo()}
 			<div class="home-install">
-				<span class="install-label">Add the latest release candidate (v1.0.0-rc.3) or stable v0.59.0</span>
-				<div class="install" aria-label="Install gotreesitter v1.0.0-rc.3">
-					<code class="cmd mono" tabindex="0" aria-label="Installation command; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3</code>
+				<div class="home-install-option">
+					<span class="install-label">Current release (v0.59.0)</span>
+					<div class="install" aria-label="Install gotreesitter v0.59.0">
+						<code class="cmd mono" tabindex="0" aria-label="Installation command for current release; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v0.59.0</code>
+					</div>
+				</div>
+				<div class="home-install-option">
+					<span class="install-label">Pre-release (v1.0.0-rc.3)</span>
+					<div class="install" aria-label="Install gotreesitter v1.0.0-rc.3">
+						<code class="cmd mono" tabindex="0" aria-label="Installation command for pre-release; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3</code>
+					</div>
 				</div>
 			</div>
 		</section>
@@ -93,7 +101,7 @@ func Page() Node {
 		</section>
 
 		<footer class="home-footer">
-			<span>gotreesitter · v1.0.0-rc.3 (stable v0.59.0) · MIT</span>
+			<span>gotreesitter · current v0.59.0 · pre-release v1.0.0-rc.3 · MIT</span>
 			<a href="/docs/v1-migration" data-gosx-link="true">v1.0 migration <span aria-hidden="true">→</span></a>
 			<a href="/docs/distribution" data-gosx-link="true">Distribution <span aria-hidden="true">→</span></a>
 			<a href="/docs/performance" data-gosx-link="true">Performance evidence <span aria-hidden="true">→</span></a>

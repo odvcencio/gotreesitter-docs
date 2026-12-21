@@ -101,7 +101,7 @@ func Page() Node {
 		<p class="p mut pg-footnote">
 			Runtime: gotreesitter
 			{data.gtsVersion}
-			, compiled to standard Go WebAssembly and managed by GoSX. Network requests carry runtime and on-demand grammar assets only—never editor contents.
+			(pre-release; current stable release {data.stableVersion}), compiled to standard Go WebAssembly and managed by GoSX. Network requests carry runtime and on-demand grammar assets only—never editor contents.
 		</p>
 	</section>
 }

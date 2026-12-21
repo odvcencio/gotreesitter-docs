@@ -4,6 +4,7 @@ import (
 	"embed"
 
 	docsapp "github.com/odvcencio/gotreesitter-docs/app"
+	"github.com/odvcencio/gotreesitter-docs/internal/releasecatalog"
 	"github.com/odvcencio/gotreesitter/grammargen"
 	"m31labs.dev/gosx/route"
 	"m31labs.dev/gosx/server"
@@ -98,6 +99,7 @@ func loadAuthoring(_ *route.RouteContext, _ route.FilePage) (any, error) {
 		"grammar":    initialDeltaJSON,
 		"sample":     initialSample,
 		"gtsVersion": docsapp.PlaygroundGTSVersion(),
+		"stableVersion": releasecatalog.CurrentStableVersion,
 		"wasmURL":    docsapp.PublicAssetURL("authoring/authoring.wasm"),
 		// workerURL points at the generated Web Worker bootstrap
 		// (cmd/build-authoring-wasm writes it alongside authoring-worker.wasm)

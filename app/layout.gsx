@@ -20,12 +20,16 @@ func Layout() Node {
 				</span>
 				gotreesitter
 			</a>
-			<span class="ver mono" aria-hidden="true">{gtsVersion}</span>
+			<span class="ver-group" aria-label="Official versions">
+				<span class="ver mono" title="Current stable release">{stableVersion}</span>
+				<If when={hasPrerelease}>
+					<span class="ver ver-pre mono" title="Latest pre-release">{prereleaseVersion}</span>
+				</If>
+			</span>
 			<span class="tspacer"></span>
 			<span class="status">
 				<i aria-hidden="true"></i>
-				{gtsVersion}
-				· 206 grammars · curated parity gates
+				runtime {gtsVersion} · 206 grammars
 			</span>
 			<nav class="tnav" aria-label="Primary">
 				<TopNavLink href="/changelog" label="Changelog"></TopNavLink>

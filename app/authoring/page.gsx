@@ -140,7 +140,7 @@ func Page() Node {
 		<p class="p mut ag-footnote">
 			Runtime: gotreesitter
 			{data.gtsVersion}
-			grammargen, compiled to standard Go WebAssembly and managed by GoSX. Pick a base grammar to inherit from — the editor becomes a delta of the rules you add or override, merged with the base entirely in this browser before compiling. The compiler runs in a background Web Worker so a heavy grammar cannot stall the tab; if it exceeds a time budget the worker restarts automatically. Grammar JSON and sample source never leave the browser.
+			(pre-release; current stable release {data.stableVersion}) grammargen, compiled to standard Go WebAssembly and managed by GoSX. Pick a base grammar to inherit from — the editor becomes a delta of the rules you add or override, merged with the base entirely in this browser before compiling. The compiler runs in a background Web Worker so a heavy grammar cannot stall the tab; if it exceeds a time budget the worker restarts automatically. Grammar JSON and sample source never leave the browser.
 		</p>
 	</section>
 }

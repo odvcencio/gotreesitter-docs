@@ -5,6 +5,7 @@ import (
 
 	docsapp "github.com/odvcencio/gotreesitter-docs/app"
 	"github.com/odvcencio/gotreesitter-docs/internal/playgroundsamples"
+	"github.com/odvcencio/gotreesitter-docs/internal/releasecatalog"
 	"github.com/odvcencio/gotreesitter/grammars"
 	"m31labs.dev/gosx/route"
 	"m31labs.dev/gosx/server"
@@ -39,6 +40,7 @@ func loadPlayground(ctx *route.RouteContext, _ route.FilePage) (any, error) {
 		"source":          sample.Source,
 		"query":           sample.Query,
 		"gtsVersion":      docsapp.PlaygroundGTSVersion(),
+		"stableVersion":   releasecatalog.CurrentStableVersion,
 		"wasmURL":         docsapp.PublicAssetURL("playground/runtime.wasm"),
 		"grammarIndexURL": docsapp.PublicAssetURL("playground/grammars/index.json"),
 	}, nil

@@ -19,11 +19,21 @@ func Page() Node {
 					<span>SHA-256 {data.sourceSHA256}</span>
 				</div>
 			</div>
-			<aside class="change-latest" aria-label="Latest release">
-				<span class="change-latest-kicker">latest immutable release</span>
-				<strong>{data.latestVersion}</strong>
-				<p>The newest tagged release, with its upgrade notes and evidence.</p>
-				<a href={data.latestReleaseURL} target="_blank" rel="noopener noreferrer">Read the release notes ↗</a>
+			<aside class="change-latest" aria-label="Official releases">
+				<div class="change-latest-slot">
+					<span class="change-latest-kicker">current release</span>
+					<strong>{data.stableVersion}</strong>
+					<p class="change-latest-meta">Released {data.stableDate} · stable baseline.</p>
+					<a href={data.stableReleaseURL} target="_blank" rel="noopener noreferrer">Release notes ↗</a>
+				</div>
+				<If when={data.hasPrerelease}>
+					<div class="change-latest-slot change-latest-pre">
+						<span class="change-latest-kicker">pre-release</span>
+						<strong>{data.prereleaseVersion}</strong>
+						<p class="change-latest-meta">Published {data.prereleaseDate} · latest RC.</p>
+						<a href={data.prereleaseReleaseURL} target="_blank" rel="noopener noreferrer">Release notes ↗</a>
+					</div>
+				</If>
 			</aside>
 		</header>
 

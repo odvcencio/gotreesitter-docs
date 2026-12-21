@@ -48,3 +48,26 @@ func TestHomepageFactsMatchPinnedRelease(t *testing.T) {
 		}
 	}
 }
+
+func TestHomepageListsCurrentAndPrereleaseVersions(t *testing.T) {
+	page, err := os.ReadFile("page.gsx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	content := string(page)
+	stable := releasecatalog.CurrentStableVersion
+	pre := releasecatalog.LatestPrereleaseVersion()
+	if pre == "" {
+		t.Fatal("expected an active prerelease version in releasecatalog")
+	}
+	for _, want := range []string{
+		stable,
+		pre,
+		"go get github.com/odvcencio/gotreesitter@" + stable,
+		"go get github.com/odvcencio/gotreesitter@" + pre,
+	} {
+		if !strings.Contains(content, want) {
+			t.Errorf("homepage does not contain %q", want)
+		}
+	}
+}

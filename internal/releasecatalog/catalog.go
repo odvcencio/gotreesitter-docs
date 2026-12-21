@@ -22,6 +22,9 @@ const (
 	// LatestReleasedVersion is the newest immutable release in the snapshot.
 	LatestReleasedVersion = "v1.0.0-rc.3"
 
+	// CurrentStableVersion is the newest non-prerelease immutable release in the snapshot.
+	CurrentStableVersion = "v0.59.0"
+
 	// SourceURL links to the exact source used to build this catalog.
 	SourceURL = "https://github.com/odvcencio/gotreesitter/blob/" + SourceCommit + "/CHANGELOG.md"
 
@@ -65,10 +68,21 @@ type Catalog struct {
 
 // Source identifies the upstream changelog snapshot.
 type Source struct {
-	Commit         string
-	URL            string
-	SHA256         string
-	LatestReleased string
+	Commit           string
+	URL              string
+	SHA256           string
+	LatestReleased   string
+	CurrentStable    string
+	LatestPrerelease string
+}
+
+// LatestPrereleaseVersion returns LatestReleasedVersion when it is a
+// prerelease tag, or an empty string otherwise.
+func LatestPrereleaseVersion() string {
+	if strings.Contains(LatestReleasedVersion, "-") {
+		return LatestReleasedVersion
+	}
+	return ""
 }
 
 // Release contains one version or the current unreleased section.
@@ -81,6 +95,11 @@ type Release struct {
 	SourcePath      string
 	SummaryMarkdown string
 	Sections        []Section
+}
+
+// IsPrerelease reports whether the release is an immutable prerelease tag.
+func (r Release) IsPrerelease() bool {
+	return r.Status == StatusReleased && strings.Contains(r.Version, "-")
 }
 
 // Section groups changelog entries under one upstream category.
@@ -146,10 +165,12 @@ func Load() (Catalog, error) {
 	}
 	catalog := Catalog{
 		Source: Source{
-			Commit:         SourceCommit,
-			URL:            SourceURL,
-			SHA256:         SourceSHA256,
-			LatestReleased: LatestReleasedVersion,
+			Commit:           SourceCommit,
+			URL:              SourceURL,
+			SHA256:           SourceSHA256,
+			LatestReleased:   LatestReleasedVersion,
+			CurrentStable:    CurrentStableVersion,
+			LatestPrerelease: LatestPrereleaseVersion(),
 		},
 		Releases: releases,
 	}
@@ -409,10 +430,18 @@ func validateReleases(releases []Release, requireUnreleased bool) error {
 }
 
 func validateSource(catalog Catalog) error {
-	var latestReleased string
+	var latestReleased, currentStable string
 	for _, release := range catalog.Releases {
-		if release.Status == StatusReleased {
+		if release.Status != StatusReleased {
+			continue
+		}
+		if latestReleased == "" {
 			latestReleased = release.Tag
+		}
+		if !release.IsPrerelease() && currentStable == "" {
+			currentStable = release.Tag
+		}
+		if latestReleased != "" && currentStable != "" {
 			break
 		}
 	}
@@ -424,6 +453,13 @@ func validateSource(catalog Catalog) error {
 			"snapshot latest release is %s, metadata says %s",
 			latestReleased,
 			catalog.Source.LatestReleased,
+		)
+	}
+	if currentStable != catalog.Source.CurrentStable {
+		return fmt.Errorf(
+			"snapshot current stable release is %s, metadata says %s",
+			currentStable,
+			catalog.Source.CurrentStable,
 		)
 	}
 	return nil

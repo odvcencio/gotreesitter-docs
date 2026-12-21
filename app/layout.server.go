@@ -3,6 +3,7 @@ package docs
 import (
 	"log"
 
+	"github.com/odvcencio/gotreesitter-docs/internal/releasecatalog"
 	"m31labs.dev/gosx/route"
 )
 
@@ -15,8 +16,11 @@ func init() {
 		Bindings: func(ctx *route.RouteContext, page route.FilePage, data any) route.FileTemplateBindings {
 			return route.FileTemplateBindings{
 				Values: map[string]any{
-					"navGroups":  buildDocsNavGroups(),
-					"gtsVersion": PlaygroundGTSVersion(),
+					"navGroups":         buildDocsNavGroups(),
+					"gtsVersion":        PlaygroundGTSVersion(),
+					"stableVersion":     releasecatalog.CurrentStableVersion,
+					"prereleaseVersion": releasecatalog.LatestPrereleaseVersion(),
+					"hasPrerelease":     releasecatalog.LatestPrereleaseVersion() != "",
 				},
 			}
 		},

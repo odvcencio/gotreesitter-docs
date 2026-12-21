@@ -170,7 +170,6 @@ func writeBaseAssets(outDir string) ([]baseAsset, error) {
 func buildWASM(root, output, pkg string) {
 	command := exec.Command(
 		"go", "build",
-		"-tags", "gts_no_parsercorephase0",
 		"-trimpath",
 		"-ldflags=-s -w",
 		"-o", output,
