@@ -477,10 +477,10 @@ ordinary loading.
 
 The loader rejects unsupported headers and any `MinRuntimeVersion` newer than it supports,
 while still accepting legacy headerless blobs. Keep your grammar source and regenerate with
-the pinned engine version (`v1.0.0-rc.3` is prepared on `main` and pending tag publication):
+the pinned engine version (`v1.0.0-rc.3`):
 
 ```sh
-go run github.com/odvcencio/gotreesitter/cmd/grammargen@v1.0.0-rc.2 emit \
+go run github.com/odvcencio/gotreesitter/cmd/grammargen@v1.0.0-rc.3 emit \
     -json grammar.json -bin pawn.bin
 ```
 

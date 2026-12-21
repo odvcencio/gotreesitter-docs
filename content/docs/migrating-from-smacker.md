@@ -12,8 +12,8 @@ cross-toolchain required.
 ## Install
 
 ```sh
-# Latest published v1.0 release candidate (v1.0.0-rc.3 is prepared on main; or @v0.59.0 for stable)
-go get github.com/odvcencio/gotreesitter@v1.0.0-rc.2
+# Latest published v1.0 release candidate (or @v0.59.0 for stable)
+go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3
 ```
 
 ## Operation mapping

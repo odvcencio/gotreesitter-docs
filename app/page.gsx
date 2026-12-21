@@ -10,7 +10,7 @@ func Page() Node {
 					gotreesitter parses Tree-sitter grammars in pure Go — no CGo, no C toolchain. Universal <code>internal/ccore</code> across all 206 grammars, standalone single-language packages, a persistent CLI worker, and native bindings for Node, Python, Rust, WASM, and WASI.
 				</p>
 				<p class="home-facts">
-					Released 2026-12-06 · 206 grammars · 118 Go external scanners · 4 registered token sources · universal ccore · no CGo · MIT
+					Released 2026-12-20 · 206 grammars · 118 Go external scanners · 4 registered token sources · universal ccore · no CGo · MIT
 				</p>
 			</div>
 			<div class="home-parse-heading">
@@ -19,9 +19,9 @@ func Page() Node {
 			</div>
 			{parserDemo()}
 			<div class="home-install">
-				<span class="install-label">Add the latest published RC (v1.0.0-rc.2) or stable v0.59.0 — v1.0.0-rc.3 is prepared on main</span>
-				<div class="install" aria-label="Install gotreesitter v1.0.0-rc.2">
-					<code class="cmd mono" tabindex="0" aria-label="Installation command; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v1.0.0-rc.2</code>
+				<span class="install-label">Add the latest release candidate (v1.0.0-rc.3) or stable v0.59.0</span>
+				<div class="install" aria-label="Install gotreesitter v1.0.0-rc.3">
+					<code class="cmd mono" tabindex="0" aria-label="Installation command; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3</code>
 				</div>
 			</div>
 		</section>

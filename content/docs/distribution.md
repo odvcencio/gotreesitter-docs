@@ -62,8 +62,8 @@ Install the pure-Go CLI (`gotreesitter`, `grammargen`, `tsquery`) via Go, shell/
 installers, Homebrew, Scoop, Nix, Docker, or GitHub Actions:
 
 ```sh
-# Go toolchain (latest published RC; v1.0.0-rc.3 is prepared on main, or use @main)
-go install github.com/odvcencio/gotreesitter/cmd/gotreesitter@v1.0.0-rc.2
+# Go toolchain (latest published RC)
+go install github.com/odvcencio/gotreesitter/cmd/gotreesitter@v1.0.0-rc.3
 
 # Linux / macOS one-line installer (verifies SHA256SUMS)
 curl -fsSL https://raw.githubusercontent.com/odvcencio/gotreesitter/main/scripts/install.sh | sh

@@ -355,6 +355,26 @@ parses on edited inputs:
 
 On `v1.0`, both `markdown` and `markdown_inline` parse and reuse subtrees on `internal/ccore`.
 
+### Fail-closed checkpoint completeness (`CheckpointIncomplete()`)
+
+When a scanner's pinned C serialization format truncates state, overflows a counter, or hits the
+buffer limit, a payload type may implement:
+
+```go
+type MyScannerState struct {
+	serializationIncomplete bool
+}
+
+func (s *MyScannerState) CheckpointIncomplete() bool {
+	return s != nil && s.serializationIncomplete
+}
+```
+
+Reset the flag to `false` at the start of both `Serialize` and `Deserialize`, and set it to `true`
+whenever serialization cannot retain the complete scanner state. `internal/ccore` fails closed on
+incremental reuse whenever `CheckpointIncomplete()` returns `true`, keeping the wire bytes
+identical to pinned C.
+
 ## Hard-learned behavioral contracts
 
 These contracts came out of this project's C-parity work. They apply mainly when you implement

@@ -17,7 +17,7 @@ import (
 
 const (
 	// SourceCommit is the gotreesitter commit that supplied CHANGELOG.md.
-	SourceCommit = "b2a69f5a301a23183d5e40be683513a37ed7b9d9"
+	SourceCommit = "257fc59b1d5ed966bbfcb7168c6d9694254956da"
 
 	// LatestReleasedVersion is the newest immutable release in the snapshot.
 	LatestReleasedVersion = "v1.0.0-rc.3"
@@ -26,7 +26,7 @@ const (
 	SourceURL = "https://github.com/odvcencio/gotreesitter/blob/" + SourceCommit + "/CHANGELOG.md"
 
 	// SourceSHA256 authenticates the embedded changelog bytes.
-	SourceSHA256 = "31abc35789c1bbe125c544d6422dc06481e85b58f46427282c886d285e34d84c"
+	SourceSHA256 = "08f507cdfbb89b5ff35025b33f72c3ae6cf1cc47d887a3a95a81aa09c3cf4155"
 )
 
 //go:embed CHANGELOG.md

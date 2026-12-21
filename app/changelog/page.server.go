@@ -497,8 +497,8 @@ func releaseImpactClass(release releasecatalog.Release) string {
 func releaseNarrative(release releasecatalog.Release) (string, string) {
 	switch displayVersion(release) {
 	case "v1.0.0-rc.3":
-		return "Ship persistent CLI serving, standalone TagsQuery(), custom-blob tsquery, and cross-platform packaging.",
-			"This release candidate adds the persistent NDJSON stdio worker (gotreesitter serve, protocol v1), -blob custom grammar loading and recursive grep on the CLI, batch queries (gotreesitter query -batch), -blob and -no-validate on cmd/tsquery, and standalone TagsQuery() across all 206 grammars/<name> packages (+0 bytes when uncalled). It also adds cross-platform packaging for 6-platform npm (@m31labs/gotreesitter), 8-target PyPI wheels (gotreesitter), the Rust gotreesitter-cli crate, prebuilt browser WASM (@m31labs/gotreesitter-wasm), WASI, Homebrew, Scoop, Nix, distroless Docker, shell/PowerShell installers, and a reusable GitHub Action, while fixing Racket scanner allocations and reporting early parse stops as CLI failures."
+		return "Ship GTSV3 blobs (-51.5%), persistent CLI serving, overlay views, Canopy split, Ed25519 release receipts, and cross-platform packaging.",
+			"This release candidate packs all 206 shipped grammar blobs plus lean.bin into GTSV3 (7.57 MiB, -51.5% vs gob), moves python to internal/tablebuild (178 fresh ts2go / 28 grammargen-owned / 0 stale), moves syntax-fact extraction to Canopy (m31labs.dev/canopy/pkg/facts), and adds layered overlay views, the persistent NDJSON stdio worker (gotreesitter serve, protocol v1), -blob custom grammar loading, batch queries, standalone TagsQuery() across all 206 packages, and 6-platform npm / 8-target PyPI / Rust / browser WASM packaging wired into release.yml. It also ships live offline Ed25519 Hyphae release-receipt verification (cmd/releasegate), CheckpointIncomplete() fail-closed guards across pythonruntime and 16 stateful scanners, D8 error-split C-oracle replay (internal/d8replay), and cross-tool hardening (#2121–#2126)."
 	case "v1.0.0-rc.2":
 		return "Export standalone HighlightQuery() across all 206 grammar packages.",
 			"Every standalone grammars/<name> package now exports HighlightQuery() string returning its resolved built-in highlight query (including .scm overrides and query inheritance) without importing the aggregate grammars catalog, adding zero bytes to binaries that do not call it."
@@ -634,7 +634,7 @@ func historicalTrail(release releasecatalog.Release) []map[string]any {
 
 func campaignTrail() []map[string]any {
 	return []map[string]any{
-		trailLink("v1.0.0-rc.3", "Serve worker, TagsQuery(), and polyglot packaging", repositoryURL+"/releases/tag/v1.0.0-rc.3"),
+		trailLink("v1.0.0-rc.3", "GTSV3 (-51.5%), serve worker, overlay, Canopy split & Ed25519 receipts", repositoryURL+"/releases/tag/v1.0.0-rc.3"),
 		trailLink("v1.0.0-rc.2", "Standalone HighlightQuery() across 206 packages", repositoryURL+"/releases/tag/v1.0.0-rc.2"),
 		trailLink("v1.0.0-rc.1", "Universal ccore, legacy deleted, 16-file root facade", repositoryURL+"/releases/tag/v1.0.0-rc.1"),
 		trailLink("v0.59.0", "206/206 certified on ccore, internal/query 4.04x", repositoryURL+"/releases/tag/v0.59.0"),

@@ -10,7 +10,7 @@ application-authored JavaScript.
 
 Live site: [gotreesitter.m31labs.dev](https://gotreesitter.m31labs.dev/)
 
-The site documents gotreesitter **v1.0.0-rc.3** (2026-12-06) alongside the current stable release **v0.59.0** (2026-12-01).
+The site documents gotreesitter **v1.0.0-rc.3** (2026-12-20) alongside the current stable release **v0.59.0** (2026-12-01).
 The playground module pin follows `go.mod`, and the server-rendered [/changelog](https://gotreesitter.m31labs.dev/changelog) route
 turns the full source changelog (through `v1.0.0-rc.1`, `v1.0.0-rc.2`, and `v1.0.0-rc.3`) into a searchable release archive with tag, code,
 pull request, issue, commit, and exact source-line evidence.

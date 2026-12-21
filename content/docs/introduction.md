@@ -25,7 +25,7 @@ grammars from canonical in-repo definitions (including Go, Python, Swift, YAML, 
 JavaScript, TypeScript, and TSX), and `grammars` ships 206 generated Grammar Format v1 **GTSV3**
 blobs (**7.57 MiB**, **-51.5%** vs legacy gob). The current
 [README](https://github.com/odvcencio/gotreesitter/blob/main/README.md) describes the runtime,
-registry, and release status (`v0.59.0` stable, `v1.0.0-rc.3` prerelease prepared on `main`).
+registry, and release status (`v0.59.0` stable, `v1.0.0-rc.3` prerelease).
 
 ## What you can build
 
