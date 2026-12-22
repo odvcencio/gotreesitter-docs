@@ -13,7 +13,7 @@ cross-toolchain required.
 
 ```sh
 # Latest published v1.0 release candidate (or @v0.59.0 for stable)
-go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3
+go get github.com/odvcencio/gotreesitter@v1.0.0-rc.4
 ```
 
 ## Operation mapping

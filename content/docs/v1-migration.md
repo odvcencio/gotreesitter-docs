@@ -5,7 +5,7 @@ nav_group: Project
 order: 2
 ---
 
-`v1.0.0-rc.1` through `v1.0.0-rc.3` retire the legacy Go parser engine, make the C-faithful
+`v1.0.0-rc.1` through `v1.0.0-rc.4` retire the legacy Go parser engine, make the C-faithful
 pure-Go parser core (`internal/ccore`) universal across every grammar and parse entry point,
 and trim the root `gotreesitter` package to a 12-file deterministic facade over
 `internal/engine` and pure-stdlib `internal/scanner`.
@@ -68,6 +68,18 @@ legacy engine, internal diagnostics, or syntax-fact extractors moved to Canopy
 [`.github/apidiff-accepted-breaks.txt`](https://github.com/odvcencio/gotreesitter/blob/main/.github/apidiff-accepted-breaks.txt).
 
 ### Behavioral changes on `main`
+
+- **`Node` must not be copied by value (`v1.0.0-rc.4`, `#2136`)**: `Node` holds an atomic
+  pointer to its children, so `go vet` reports code such as `n := *node`. Keep the `*Node`
+  returned by the API.
+- **Empty-range `DescendantFor*Range` matches C (`v1.0.0-rc.4`, `#2141`)**: For an empty range,
+  `DescendantForByteRange`, `DescendantForPointRange`, and their named/UTF-16 variants now
+  follow C into hidden nodes and can return a larger node than before. Use `NodeAtByte` or
+  `NamedNodeAtByte` for the smallest node at an offset.
+- **Multi-stack iteration counters changed from `uint64` to `int` (`v1.0.0-rc.4`, `#2128`)**:
+  Update callers that assign those public parse-profile counter fields to `uint64`.
+- **`GOTREESITTER_GRAMMAR_TRANSITION_INTERN_LIMIT` has no effect (`v1.0.0-rc.4`, `#2139`)**:
+  The loader no longer keeps a lexer transition-list intern pool.
 
 - **`QueryCursor.NextCapture` document order** ([#2098](https://github.com/odvcencio/gotreesitter/pull/2098)):
   Yields captures in document order (matching C tree-sitter), evaluates predicates early (before

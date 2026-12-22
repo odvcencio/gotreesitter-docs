@@ -518,6 +518,9 @@ func releaseImpactClass(release releasecatalog.Release) string {
 
 func releaseNarrative(release releasecatalog.Release) (string, string) {
 	switch displayVersion(release) {
+	case "v1.0.0-rc.4":
+		return "Cut cold first-use highlighting 2.8×–8.7×, add HighlightTreeRange, shrink small trees 3×, and eliminate per-call external scanner allocations.",
+			"This release candidate cuts cold first-use highlighting by 2.8×–8.7× on GOMAXPROCS=1 (#2131, #2139: Swift 456 → 54 ms and 124 → 66 MB peak RSS, C# 219 → 25 ms, TypeScript 56 → 10.5 ms, Rust 52 → 9.7 ms, Bash 45 → 13.2 ms, Go 13.9 → 4.9 ms) through on-demand per-pattern query analysis and leaner load/validation/config-hash paths. It also introduces Highlighter.HighlightTreeRange and HighlightTreeRangeUTF16 (8 KB slice of a 177 KB Go file in 0.4 ms vs 9 ms), shrinks small-tree pages 3× (1 KB Go tree 328 → 110 KB), matches C descendant lookups in O(depth) time (100k-item list 28 ms → 2 µs, 0 allocs), adds a single-walk query cursor with on-demand node refresh (3.0×–4.6× faster post-edit highlighting; #2136), removes per-call external scanner allocations (8 KB HTML/Bash 12,215/5,479 → 14/11; #2138) while caching scanner lookahead (-27% Bash parse time; #2141), reuses completed query-cursor buffers, caches incremental lex layout sensitivity (#2133), excludes all copyleft grammar assets under gotreesitter_no_copyleft (#2134), adds plain-C baselines across 38 files (#2135), and adds 52-step C edit-session parity (#2140)."
 	case "v1.0.0-rc.3":
 		return "Ship GTSV3 blobs (-51.5%), persistent CLI serving, overlay views, Canopy split, Ed25519 release receipts, and cross-platform packaging.",
 			"This release candidate packs all 206 shipped grammar blobs plus lean.bin into GTSV3 (7.57 MiB, -51.5% vs gob), moves python to internal/tablebuild (178 fresh ts2go / 28 grammargen-owned / 0 stale), moves syntax-fact extraction to Canopy (m31labs.dev/canopy/pkg/facts), and adds layered overlay views, the persistent NDJSON stdio worker (gotreesitter serve, protocol v1), -blob custom grammar loading, batch queries, standalone TagsQuery() across all 206 packages, and 6-platform npm / 8-target PyPI / Rust / browser WASM packaging wired into release.yml. It also ships live offline Ed25519 Hyphae release-receipt verification (cmd/releasegate), CheckpointIncomplete() fail-closed guards across pythonruntime and 16 stateful scanners, D8 error-split C-oracle replay (internal/d8replay), and cross-tool hardening (#2121–#2126)."
@@ -656,6 +659,7 @@ func historicalTrail(release releasecatalog.Release) []map[string]any {
 
 func campaignTrail() []map[string]any {
 	return []map[string]any{
+		trailLink("v1.0.0-rc.4", "2.8×–8.7× faster cold highlight, HighlightTreeRange, 3× smaller trees & zero-alloc scanners", repositoryURL+"/releases/tag/v1.0.0-rc.4"),
 		trailLink("v1.0.0-rc.3", "GTSV3 (-51.5%), serve worker, overlay, Canopy split & Ed25519 receipts", repositoryURL+"/releases/tag/v1.0.0-rc.3"),
 		trailLink("v1.0.0-rc.2", "Standalone HighlightQuery() across 206 packages", repositoryURL+"/releases/tag/v1.0.0-rc.2"),
 		trailLink("v1.0.0-rc.1", "Universal ccore, legacy deleted, 16-file root facade", repositoryURL+"/releases/tag/v1.0.0-rc.1"),

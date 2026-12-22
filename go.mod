@@ -8,7 +8,7 @@ require (
 	github.com/andybalholm/brotli v1.2.2
 	github.com/chromedp/cdproto v0.0.0-20260321001828-e3e3800016bc
 	github.com/chromedp/chromedp v0.15.1
-	github.com/odvcencio/gotreesitter v1.0.0-rc.3
+	github.com/odvcencio/gotreesitter v1.0.0-rc.4
 	github.com/odvcencio/mdpp v0.2.5
 	m31labs.dev/gosx v0.65.0
 )
