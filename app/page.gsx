@@ -57,8 +57,8 @@ func Page() Node {
 			</div>
 			<div class="receipt-grid">
 				<article class="receipt-card">
-					<div class="receipt-card-head"><h3>Fresh parses against C</h3></div>
-					<p>Paired runs on the same locked files, about 2 KiB each. Values are Go time divided by pinned C time.</p>
+					<div class="receipt-card-head"><h3>Fresh parses against the CGo binding</h3></div>
+					<p>Paired runs on the same locked files, about 2 KiB each. Values are gotreesitter time divided by the time of C called through its Go binding.</p>
 					<dl class="receipt-measures">
 						<div><dt>JSON</dt><dd>0.43×</dd></div>
 						<div><dt>Python</dt><dd>0.44×</dd></div>
@@ -72,7 +72,7 @@ func Page() Node {
 					<dl class="receipt-measures">
 						<div><dt>Shipped grammar blobs</dt><dd>7.57 MiB (-51.5%, GTSV3)</dd></div>
 						<div><dt>Standalone binary</dt><dd>4.46 MiB (-48.8%)</dd></div>
-						<div><dt>CSS / TOML edit</dt><dd>0.79× / 0.69× C</dd></div>
+						<div><dt>Edit an unread CSS / TOML tree, vs CGo</dt><dd>0.79× / 0.69×</dd></div>
 					</dl>
 					<a href="/docs/incremental-parsing" data-gosx-link="true">Integrate incremental parsing <span aria-hidden="true">→</span></a>
 				</article>
