@@ -167,7 +167,7 @@ done < <(
 curl --silent --show-error --fail --output "$page_body" "$base/"
 grep -Fq 'Read the code. Follow the tree.' "$page_body" || fail "landing route contract missing from /"
 grep -Fq 'v0.59.0' "$page_body" || fail "v0.59.0 missing from /"
-grep -Fq 'v1.0.0-rc.3' "$page_body" || fail "v1.0.0-rc.3 missing from /"
+grep -Fq "$gts_version" "$page_body" || fail "$gts_version missing from /"
 curl --silent --show-error --fail --output "$page_body" "$base/docs/performance"
 grep -Fq '4.815' "$page_body" || fail "sealed v9 production ratio missing from /docs/performance"
 external_scanners_html="$(curl --silent --show-error --fail "$base/docs/external-scanners")"
@@ -190,7 +190,6 @@ curl --silent --show-error --fail --output "$page_body" "$base/changelog"
 grep -q 'History you can interrogate' "$page_body" || fail "changelog hero missing from /changelog"
 grep -Fq "$gts_version" "$page_body" || fail "$gts_version missing from /changelog"
 grep -Fq 'v0.59.0' "$page_body" || fail "v0.59.0 missing from /changelog"
-grep -Fq 'v1.0.0-rc.3' "$page_body" || fail "v1.0.0-rc.3 missing from /changelog"
 grep -q 'href="/changelog" aria-current="page"' "$page_body" || fail "active changelog navigation state is missing"
 
 languages_html="$(curl --silent --show-error --fail "$base/docs/languages")"
@@ -205,7 +204,7 @@ grep -q 'data-gosx-engine="GotreesitterPlayground"' "$page_body" || fail "playgr
 grep -q 'data-gosx-main="true"' "$page_body" || fail "managed-navigation main boundary is missing"
 grep -q 'data-gosx-navigation="true"' "$page_body" || fail "GoSX navigation runtime is missing"
 grep -Fq 'v0.59.0' "$page_body" || fail "v0.59.0 missing from /playground"
-grep -Fq 'v1.0.0-rc.3' "$page_body" || fail "v1.0.0-rc.3 missing from /playground"
+grep -Fq "$gts_version" "$page_body" || fail "$gts_version missing from /playground"
 if grep -Eq '<form|action="/playground|src="[^"]*playground\.js' "$page_body"; then
   fail "playground still exposes a server submission or bespoke JS path"
 fi
@@ -221,7 +220,7 @@ PLAYGROUND_BASE_URL="$base" go run ./cmd/verify-playground-browser
 curl --silent --show-error --fail --output "$page_body" "$base/authoring"
 grep -q 'data-gosx-engine="GotreesitterAuthoring"' "$page_body" || fail "authoring GoSX engine mount is missing"
 grep -Fq 'v0.59.0' "$page_body" || fail "v0.59.0 missing from /authoring"
-grep -Fq 'v1.0.0-rc.3' "$page_body" || fail "v1.0.0-rc.3 missing from /authoring"
+grep -Fq "$gts_version" "$page_body" || fail "$gts_version missing from /authoring"
 authoring_wasm_url="$(grep -oE '/authoring/authoring\.wasm\?v=[0-9a-f]{12}' "$page_body" | head -n 1)"
 [[ -n "$authoring_wasm_url" ]] || fail "content-versioned authoring WASM URL is missing"
 curl --silent --show-error --fail --head "$base$authoring_wasm_url" |
