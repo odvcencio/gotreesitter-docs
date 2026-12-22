@@ -83,6 +83,20 @@ improvements in tree-consumer latency, binary footprint, WASM size, and batch qu
   the Racket external scanner compares here-string terminators without allocating whole lines
   ([#1949](https://github.com/odvcencio/gotreesitter/pull/1949),
   [#1953](https://github.com/odvcencio/gotreesitter/pull/1953)).
+- **Cold first-use highlighting, post-edit keystrokes, scanners, and small trees (`v1.0.0-rc.4`)**:
+  Cold first-use highlighting runs **2.8×–8.7×** faster across the 10 languages measured on
+  `GOMAXPROCS=1` (Swift **456 ms → 54 ms**, peak RSS **124 MB → 66 MB**; C# **219 → 25 ms**;
+  TypeScript **56 → 10.5 ms**; Rust **52 → 9.7 ms**; Bash **45 → 13.2 ms**; Go **13.9 → 4.9 ms**)
+  ([#2131](https://github.com/odvcencio/gotreesitter/issues/2131),
+  [#2139](https://github.com/odvcencio/gotreesitter/pull/2139)). Single-walk query cursor and
+  on-demand node refresh cut post-edit highlighting **3.0×–4.6×** (140 KB Go keystroke
+  **20 ms / 37,481 allocs → 4.5 ms / 546 allocs**; 32 KB Elixir `Tree.Edit` **0.55 → 0.01 ms**)
+  ([#2136](https://github.com/odvcencio/gotreesitter/pull/2136)), external scanners eliminate
+  per-call allocations (8 KB HTML/Bash **12,215/5,479 → 14/11**, **-26% to -36%** parse time)
+  ([#2138](https://github.com/odvcencio/gotreesitter/pull/2138)), and `HighlightTreeRange`
+  highlights an 8 KB slice of a 177 KB Go file in **0.4 ms** vs **9 ms** while smaller pages cut
+  1 KB Go trees from **328 KB** to **110 KB** and position lookups in 100k-item lists from
+  **28 ms** to **2 µs** (0 allocs) ([#2141](https://github.com/odvcencio/gotreesitter/pull/2141)).
 
 ### v0.59.0 core, query, and Swift throughput passes
 

@@ -4,13 +4,13 @@ func Page() Node {
 	return <section class="page home-page">
 		<section class="home-hero" aria-labelledby="home-title">
 			<div class="home-intro">
-				<p class="eyebrow">gotreesitter · Go · current v0.59.0 · pre-release v1.0.0-rc.3</p>
+				<p class="eyebrow">gotreesitter · Go · current v0.59.0 · pre-release v1.0.0-rc.4</p>
 				<h1 class="home-title" id="home-title">Read the code. Follow the tree.</h1>
 				<p class="home-lede">
 					gotreesitter parses Tree-sitter grammars in pure Go — no CGo, no C toolchain. Universal <code>internal/ccore</code> across all 206 grammars, standalone single-language packages, a persistent CLI worker, and native bindings for Node, Python, Rust, WASM, and WASI.
 				</p>
 				<p class="home-facts">
-					Released 2026-12-20 · 206 grammars · 118 Go external scanners · 4 registered token sources · universal ccore · no CGo · MIT
+					Released 2026-12-22 · 206 grammars · 118 Go external scanners · 4 registered token sources · universal ccore · no CGo · MIT
 				</p>
 			</div>
 			<div class="home-parse-heading">
@@ -26,9 +26,9 @@ func Page() Node {
 					</div>
 				</div>
 				<div class="home-install-option">
-					<span class="install-label">Pre-release (v1.0.0-rc.3)</span>
-					<div class="install" aria-label="Install gotreesitter v1.0.0-rc.3">
-						<code class="cmd mono" tabindex="0" aria-label="Installation command for pre-release; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3</code>
+					<span class="install-label">Pre-release (v1.0.0-rc.4)</span>
+					<div class="install" aria-label="Install gotreesitter v1.0.0-rc.4">
+						<code class="cmd mono" tabindex="0" aria-label="Installation command for pre-release; scroll horizontally to read the full command"><span class="pr" aria-hidden="true">$ </span>go get github.com/odvcencio/gotreesitter@v1.0.0-rc.4</code>
 					</div>
 				</div>
 			</div>
@@ -52,7 +52,7 @@ func Page() Node {
 
 		<section class="home-receipts" aria-labelledby="receipts-title">
 			<div class="home-section-heading">
-				<h2 class="h2" id="receipts-title">Universal ccore parsing in v1.0.0-rc.3</h2>
+				<h2 class="h2" id="receipts-title">Universal ccore parsing in v1.0.0-rc.4</h2>
 				<p>The legacy engine is retired. All 206 built-in grammars (206/206 Fresh, Recover, Incr, Ranges, ErrReuse), custom blobs, and caller token sources parse on <code>internal/ccore</code>.</p>
 			</div>
 			<div class="receipt-grid">
@@ -101,7 +101,7 @@ func Page() Node {
 		</section>
 
 		<footer class="home-footer">
-			<span>gotreesitter · current v0.59.0 · pre-release v1.0.0-rc.3 · MIT</span>
+			<span>gotreesitter · current v0.59.0 · pre-release v1.0.0-rc.4 · MIT</span>
 			<a href="/docs/v1-migration" data-gosx-link="true">v1.0 migration <span aria-hidden="true">→</span></a>
 			<a href="/docs/distribution" data-gosx-link="true">Distribution <span aria-hidden="true">→</span></a>
 			<a href="/docs/performance" data-gosx-link="true">Performance evidence <span aria-hidden="true">→</span></a>

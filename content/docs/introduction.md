@@ -13,7 +13,7 @@ for non-Go runtimes — all with zero CGo and zero third-party runtime dependenc
 ## What it is
 
 The parser, lexer, incremental engine, arena allocator, query engine, tree cursor, and all 118
-bundled external scanners are Go code. In `v1.0.0-rc.1`–`rc.3`, the legacy Go parser engine has
+bundled external scanners are Go code. In `v1.0.0-rc.1`–`rc.4`, the legacy Go parser engine has
 been deleted (-268k LOC): all **206 of 206** built-in grammars, custom `LoadLanguage` and
 `grammargen` grammars, unregistered external scanners, and caller `TokenSource` streams parse
 universally through `internal/ccore`, a C-faithful pure-Go port of tree-sitter's runtime behind
@@ -25,7 +25,7 @@ grammars from canonical in-repo definitions (including Go, Python, Swift, YAML, 
 JavaScript, TypeScript, and TSX), and `grammars` ships 206 generated Grammar Format v1 **GTSV3**
 blobs (**7.57 MiB**, **-51.5%** vs legacy gob). The current
 [README](https://github.com/odvcencio/gotreesitter/blob/main/README.md) describes the runtime,
-registry, and release status (`v0.59.0` stable, `v1.0.0-rc.3` prerelease).
+registry, and release status (`v0.59.0` stable, `v1.0.0-rc.4` prerelease).
 
 ## What you can build
 
@@ -88,7 +88,7 @@ The CGo parity harness uses C as a test oracle; it is not linked into the runtim
 
 ## v1.0 release status and speed targets
 
-`v1.0.0-rc.1` through `v1.0.0-rc.3` complete the universal-engine architecture, delete the
+`v1.0.0-rc.1` through `v1.0.0-rc.4` complete the universal-engine architecture, delete the
 legacy engine, certify 206/206 grammars across `Fresh`, `Recover`, `Incr`, and `Ranges`, and
 retire all W5 `typescript/1MB` editor-latency exemptions. The
 [v1 design](https://github.com/odvcencio/gotreesitter/blob/main/docs/v1-design.md) defines the

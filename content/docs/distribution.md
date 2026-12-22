@@ -63,7 +63,7 @@ installers, Homebrew, Scoop, Nix, Docker, or GitHub Actions:
 
 ```sh
 # Go toolchain (latest published RC)
-go install github.com/odvcencio/gotreesitter/cmd/gotreesitter@v1.0.0-rc.3
+go install github.com/odvcencio/gotreesitter/cmd/gotreesitter@v1.0.0-rc.4
 
 # Linux / macOS one-line installer (verifies SHA256SUMS)
 curl -fsSL https://raw.githubusercontent.com/odvcencio/gotreesitter/main/scripts/install.sh | sh
@@ -88,7 +88,7 @@ In GitHub Actions:
 - uses: odvcencio/gotreesitter/.github/actions/setup-gotreesitter@v1
 ```
 
-### Key CLI commands and flags (v1.0.0-rc.3)
+### Key CLI commands and flags (v1.0.0-rc.4)
 
 - **`parse`**: Parse a file or stdin (`-l go`, `-blob ./custom.bin`, `-sexpr`, `-json`).
 - **`query`**: Run `.scm` queries against files or run **`query -batch`** (reads JSON strings

@@ -11,9 +11,9 @@ application-authored JavaScript.
 Live site: [gotreesitter.m31labs.dev](https://gotreesitter.m31labs.dev/)
 
 The site officially lists both the current stable release **v0.59.0** (2026-12-01) and the latest
-pre-release **v1.0.0-rc.3** (2026-12-20). `go.mod` pins **v1.0.0-rc.3** for the live browser
+pre-release **v1.0.0-rc.4** (2026-12-22). `go.mod` pins **v1.0.0-rc.4** for the live browser
 playground and authoring engines, and the server-rendered [/changelog](https://gotreesitter.m31labs.dev/changelog) route
-turns the full source changelog (through `v1.0.0-rc.1`, `v1.0.0-rc.2`, and `v1.0.0-rc.3`) into a searchable release archive with tag, code,
+turns the full source changelog (through `v1.0.0-rc.1`–`v1.0.0-rc.4`) into a searchable release archive with tag, code,
 pull request, issue, commit, and exact source-line evidence.
 
 ## GopherCon slide deck
@@ -60,7 +60,7 @@ RUN_BROWSER_PERF=1 ./scripts/verify-production.sh
 ```
 
 The playground has a 420 KiB decoded-JavaScript limit for the pinned GoSX engine, Go shim,
-navigation, and analytics (~407 KiB measured under GoSX 0.65.0). With `gotreesitter v1.0.0-rc.3`
+navigation, and analytics (~407 KiB measured under GoSX 0.65.0). With `gotreesitter v1.0.0-rc.4`
 and GTSV3 grammar blobs, the playground uses a tightened 3,500 KiB network limit (~2,841 KiB measured across
 15 requests, down from 4,464 KiB on `v0.59.0`). The TBT limit is 800 ms to cover the full
 cold-boot WASM instantiation and initial parse inside GoSX 0.65.0's `network-quiet` window

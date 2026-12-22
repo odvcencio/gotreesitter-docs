@@ -17,12 +17,12 @@ dependencies). Confirm the minimum in
 
 ## Install
 
-Install the latest published v1.0 release candidate (`v1.0.0-rc.3`) or the current stable
+Install the latest published v1.0 release candidate (`v1.0.0-rc.4`) or the current stable
 release (`v0.59.0`):
 
 ```sh
 # Latest published v1.0 release candidate (universal ccore, legacy engine removed)
-go get github.com/odvcencio/gotreesitter@v1.0.0-rc.3
+go get github.com/odvcencio/gotreesitter@v1.0.0-rc.4
 
 # Current stable release
 go get github.com/odvcencio/gotreesitter@v0.59.0
