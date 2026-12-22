@@ -12,18 +12,37 @@ These runs measure the ordinary API on `internal/ccore` — the universal engine
 linked receipt. See [Parser Engines and Universal ccore](/docs/parser-engines) for the full
 206-grammar capability breakdown and fail-closed fallback rules.
 
-The ratio is gotreesitter time divided by pinned C time. A value below 1 means
-gotreesitter took less time. These paired runs use 20 explicitly shuffled seeds
-and compare the same input and operation. Fresh fixtures are about 2 KiB.
+The ratio is gotreesitter time divided by the time of pinned C called through its
+official Go binding (CGo), which is what a Go program would use instead of
+gotreesitter. A value below 1 means gotreesitter took less time than the binding.
+It does not mean that gotreesitter is faster than C: the binding calls back into
+Go for every C allocation, so a C program does the same work in less time. These
+runs did not time plain C.
+[Compare gotreesitter, the CGo binding and plain C](https://github.com/odvcencio/gotreesitter/blob/main/docs/benchmarks.md#compare-gotreesitter-the-cgo-binding-and-plain-c)
+gives the command that times all three.
 
-| Grammar | Operation | Go / C time |
+These paired runs use 20 explicitly shuffled seeds and compare the same input and
+operation. Fresh fixtures are about 2 KiB. The CSS and TOML rows name what each
+edit typed into a 137 KiB file. No code read the tree between the parse and the
+edit. An editor that runs queries on each tree waits longer than these rows say,
+because gotreesitter then also updates the nodes that the queries returned.
+
+The CSS and TOML runs are from commit `cb594f399` (18 November 2026). Since
+30 November 2026, gotreesitter also reuses trees that contain syntax errors in both
+grammars ([#1881](https://github.com/odvcencio/gotreesitter/pull/1881),
+[#1902](https://github.com/odvcencio/gotreesitter/pull/1902)). No published run
+measures these keystrokes on newer code.
+
+| Grammar | Operation | Go / CGo |
 | --- | --- | ---: |
 | JSON | Fresh parse, 2,026 bytes | 0.43× |
 | Python | Fresh parse, 2,045 bytes | 0.44× |
 | Kotlin | Fresh parse, 2,051 bytes | 0.38× |
 | Diff | Fresh parse, 1,935 bytes | 0.30× |
-| CSS | Reported identifier edit | 0.79× |
-| TOML | Reported identifier edit | 0.69× |
+| CSS | Edit: letter, newline, `//` | 0.79× |
+| CSS | Edit: space, `(` | 8.8–9.0× |
+| TOML | Edit: letter, newline | 0.69× |
+| TOML | Edit: space, `(`, `//` | 2.3–2.7× |
 
 [JSON, Python, and Diff runs](https://github.com/odvcencio/gotreesitter/releases/download/evidence/ccore-vs-c-fresh-f3e39124-2b4f6885.tar.gz),
 [Kotlin runs](https://github.com/odvcencio/gotreesitter/releases/download/evidence/kotlin-direct-go-c-7576cb43.tar.gz),
